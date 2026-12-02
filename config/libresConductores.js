@@ -1,4 +1,4 @@
-// Libres de CONDUCTORES EMT — año 2027 (fuente: PDF "Grupos de Libres de Conductores/as 2027", Plataforma Sindical EMT).
+// Libres de Conductores — año 2027 (fuente: PDF "Grupos de Libres de Conductores/as 2027", Plataforma Sindical EMT).
 // Datos transcritos automáticamente del PDF y comprobados: cada mes con todos sus días.
 // Formato: clave "<grupo><subgrupo>" (ej. "1A") -> { libres, subgrupo, lrj }
 //   libres   = días libres normales (rojo en el PDF)

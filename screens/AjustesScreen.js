@@ -531,7 +531,7 @@ export default function AjustesScreen({ navigation }) {
                 <View style={s.overlay}>
                     <View style={s.acercaDeCard}>
                         <Text style={s.acercaDeEmoji}>📅</Text>
-                        <Text style={s.acercaDeNombre}>Libres Conductores EMT</Text>
+                        <Text style={s.acercaDeNombre}>Libres Conductores</Text>
                         <Text style={s.acercaDeVersion}>Versión {APP_VERSION}</Text>
                         <Text style={[s.acercaDeTexto, { fontStyle: 'italic', marginBottom: 10 }]}>By Curro 💜</Text>
                         <Text style={s.acercaDeTexto}>
