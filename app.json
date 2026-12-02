@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Libres Conductores EMT",
+    "name": "Libres Conductores",
     "slug": "LibresConductoresEMT",
     "version": "1.2.0",
     "orientation": "portrait",
@@ -22,7 +22,13 @@
       },
       "edgeToEdgeEnabled": true,
       "package": "com.curro888.libresconductoresemt",
-      "googleServicesFile": "./google-services.json"
+            "googleServicesFile": "./google-services.json",
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
