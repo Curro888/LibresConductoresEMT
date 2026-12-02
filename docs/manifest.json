@@ -1,7 +1,7 @@
 {
-  "name": "Libres Conductores EMT",
+  "name": "Libres Conductores",
   "short_name": "Libres Cond.",
-  "description": "Libres de conductores de la EMT",
+  "description": "Libres de conductores",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#ffffff",
