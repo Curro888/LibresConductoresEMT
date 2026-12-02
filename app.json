@@ -18,7 +18,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#1e1b4b"
+                "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
       "package": "com.curro888.libresconductoresemt",
