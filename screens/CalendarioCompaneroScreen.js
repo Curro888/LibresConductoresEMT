@@ -38,6 +38,7 @@ export default function CalendarioCompaneroScreen({ route, navigation }) {
     const persona = (equipoActual || []).find(x => x.id === uid);
     const [anio, setAnio] = useState(anioInicial());
     const [cambiosTodos, setCambiosTodos] = useState({});
+    const [miIDVisor, setMiIDVisor] = useState(null); // quién está mirando este calendario
     const [panelDia, setPanelDia] = useState(null); // {d, mIdx}
     const panelAnim = useRef(new Animated.Value(SW)).current;
 
@@ -52,6 +53,7 @@ export default function CalendarioCompaneroScreen({ route, navigation }) {
             const raw = await AsyncStorage.getItem('sesion2026');
             if (raw) {
                 const s = JSON.parse(raw);
+                setMiIDVisor(String(s.miID));
                 if (s.modoGrupo && s.grupoActual) {
                     unsubEquipo = onValue(ref(db, 'grupos/' + s.grupoActual + '/miembros'), snap => {
                         const data = snap.val() || {};
@@ -164,9 +166,16 @@ export default function CalendarioCompaneroScreen({ route, navigation }) {
 
             let borderColor = 'transparent';
             let esLibreReal = esLibre;
+            // Privacidad: del calendario de otra persona solo se ve el motivo (colores) si el cambio es
+            // contigo; los demás cambios se ven solo como día libre o día de trabajo, sin detalle.
+            const veDetalle = !cambio || String(uid) === miIDVisor || (cambio.linkedUid && String(cambio.linkedUid) === miIDVisor);
             if (cambio) {
                 if (cambio.clase === 'b-inter') esLibreReal = false;
                 if (cambio.clase === 'b-cambio-libre') esLibreReal = true;
+                if (!veDetalle) {
+                    if (cambio.clase === 'b-cambio-libre' || cambio.clase === 'b-vac') esLibreReal = true;
+                    else if (cambio.clase === 'b-inter' || cambio.clase === 'b-pend' || cambio.clase === 'b-generado' || cambio.clase === 'b-l26') esLibreReal = false;
+                }
             }
             let bgColor = esLibreReal ? theme.celdaLibre : theme.celdaTrabajo;
             let textColor = esLibreReal ? theme.celdaLibreTexto : theme.celdaTrabajoTexto;
@@ -176,7 +185,7 @@ export default function CalendarioCompaneroScreen({ route, navigation }) {
             }
 
             if (festivo) { bgColor = '#ef4444'; textColor = esLibreReal ? '#ffffff' : '#000000'; }
-            if (cambio) {
+            if (cambio && veDetalle) {
                 if (cambio.clase === 'b-vac') { bgColor = '#dcfce7'; textColor = '#166534'; borderColor = '#16a34a'; }
                 if (cambio.clase === 'b-pend') { bgColor = '#f3e8ff'; textColor = '#6b21a8'; borderColor = '#9333ea'; }
                 if (cambio.clase === 'b-inter') { bgColor = '#fef08a'; textColor = '#713f12'; borderColor = '#eab308'; }
