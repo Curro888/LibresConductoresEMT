@@ -544,6 +544,28 @@ export default function CalendarioScreen({ navigation, route }) {
                 return;
             }
 
+            if (snapCambio && snapCambio.clase === 'b-solic') {
+                const keysTramo = [key];
+                let f = new Date(anio, mIdx, d - 1);
+                while (leerDia(cambios, f.getFullYear(), f.getMonth(), f.getDate())?.clase === 'b-solic') {
+                    keysTramo.push(claveDiaActual(cambios, f.getFullYear(), f.getMonth(), f.getDate()));
+                    f.setDate(f.getDate() - 1);
+                }
+                f = new Date(anio, mIdx, d + 1);
+                while (leerDia(cambios, f.getFullYear(), f.getMonth(), f.getDate())?.clase === 'b-solic') {
+                    keysTramo.push(claveDiaActual(cambios, f.getFullYear(), f.getMonth(), f.getDate()));
+                    f.setDate(f.getDate() + 1);
+                }
+                const quitar = async (keys) => { for (const k of keys) await remove(ref(db, 'cambios/' + sesion.miID + '/' + k)); };
+                if (keysTramo.length === 1) { await quitar([key]); return; }
+                Alert.alert('🕓 Solicitado', `Esta solicitud tiene ${keysTramo.length} días seguidos. ¿Qué quieres quitar?`, [
+                    { text: 'Cancelar', style: 'cancel' },
+                    { text: 'Solo este día', onPress: () => quitar([key]) },
+                    { text: 'Toda la solicitud', style: 'destructive', onPress: () => quitar(keysTramo) }
+                ]);
+                return;
+            }
+
             if (eraVacacion) {
                 // Borrar todo el tramo consecutivo de vacaciones (cruzando meses si hace falta)
                 const fechaIni = new Date(anio, mIdx, d);
@@ -620,6 +642,10 @@ export default function CalendarioScreen({ navigation, route }) {
         if (tipo === 'companero') { setModalCompaneros({ diaA: d, mIdxA: mIdx }); return; }
         if (tipo === 'vacaciones') {
             setModalVacaciones({ diaIni: d, mIdxIni: mIdx, diaFin: d, mIdxFin: mIdx });
+            return;
+        }
+        if (tipo === 'solicitud') {
+            setModalVacaciones({ diaIni: d, mIdxIni: mIdx, diaFin: d, mIdxFin: mIdx, modo: 'solicitud' });
             return;
         }
 
@@ -780,6 +806,7 @@ export default function CalendarioScreen({ navigation, route }) {
             if (festivo) { bgColor = '#ef4444'; textColor = esLibreReal ? '#ffffff' : '#000000'; }
             if (cambio) {
                 if (cambio.clase === 'b-vac') { bgColor = '#dcfce7'; textColor = '#166534'; borderColor = '#16a34a'; }
+                if (cambio.clase === 'b-solic') { bgColor = '#ffedd5'; textColor = '#9a3412'; borderColor = '#f97316'; }
                 if (cambio.clase === 'b-pend') { bgColor = '#f3e8ff'; textColor = '#6b21a8'; borderColor = '#9333ea'; }
                 if (cambio.clase === 'b-inter') { bgColor = '#fef08a'; textColor = '#713f12'; borderColor = '#eab308'; }
                 if (cambio.clase === 'b-cambio-libre') { bgColor = '#fecaca'; textColor = '#991b1b'; borderColor = '#ef4444'; }
@@ -832,6 +859,7 @@ export default function CalendarioScreen({ navigation, route }) {
                     ? { emoji: '🤝', titulo: 'Cambio con ' + nom, detalle: 'Trabajas este día' + (otro ? ' a cambio de librar el ' + otro : '') + '.' }
                     : { emoji: '🤝', titulo: 'Cambio con ' + nom, detalle: 'Libras este día' + (otro ? ' a cambio de trabajar el ' + otro : '') + '.' };
             }
+            if (c.clase === 'b-solic') return { emoji: '🕓', titulo: 'Solicitado', detalle: 'Pendiente de aprobar. Cuando te lo aprueben, márcalo como vacaciones; si no, bórralo.' };
             if (c.clase === 'b-vac') return { emoji: '🌴', titulo: 'Vacaciones', detalle: 'Día de tus vacaciones.' };
             if (c.clase === 'b-l26') return { emoji: '🟡', titulo: 'L-26', detalle: 'Día marcado como L-26.' };
             if (c.clase === 'b-generado') return { emoji: '✨', titulo: 'Día generado', detalle: texto && texto !== 'Generado' ? texto : 'Día marcado como generado.' };
@@ -910,6 +938,7 @@ export default function CalendarioScreen({ navigation, route }) {
             ...(menuDiaEsLibre(d, mIdx) ? [{ label: '🟡 Trabajado (en día libre)', tipo: 'trabajadoLibre', color: '#a16207' }] : []),
             { label: '🟡 L-26', tipo: 'l26', color: '#b45309' },
             { label: '🌴 Vacaciones', tipo: 'vacaciones', color: '#166534' },
+            { label: '🕓 Solicitar libre (pendiente de aprobar)', tipo: 'solicitud', color: '#c2410c' },
             { label: '🎁 Libre sin compensación', tipo: 'libreGracioso', color: '#0891b2' },
             { label: '🔄 Cambio propio', tipo: 'propio', color: '#1d4ed8' },
             ...(sesion.modoGrupo ? [{ label: '👥 Cambio con compañero', tipo: 'companero', color: '#7c3aed' }] : []),
@@ -1114,6 +1143,20 @@ export default function CalendarioScreen({ navigation, route }) {
 
         setModalVacaciones(null);
 
+        if (modalVacaciones.modo === 'solicitud') {
+            // Solicitud de días libres pendiente de aprobar: solo una marca propia, no genera nada ni cambia quién libra
+            let puestos = 0, saltados = 0;
+            for (const dia of dias) {
+                if (leerDia(cambios, dia.anio, dia.mIdx, dia.d)) { saltados++; continue; }
+                await set(ref(db, 'cambios/' + sesion.miID + '/' + claveDia(dia.anio, dia.mIdx, dia.d)), {
+                    clase: 'b-solic', texto: 'Solicitado (pendiente de aprobar)'
+                });
+                puestos++;
+            }
+            Alert.alert('✅ Listo', `${puestos} días marcados como solicitados.` + (saltados ? `\n${saltados} no se han marcado porque ya tenían otro cambio.` : ''));
+            return;
+        }
+
         for (const dia of dias) {
             await set(ref(db, 'cambios/' + sesion.miID + '/' + claveDia(dia.anio, dia.mIdx, dia.d)), {
                 clase: 'b-vac', texto: 'Vacaciones'
@@ -1146,7 +1189,7 @@ export default function CalendarioScreen({ navigation, route }) {
                 >
                     <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 20 }} keyboardShouldPersistTaps="handled">
                     <View style={s.menu}>
-                        <Text style={s.menuTitulo}>🌴 Periodo de vacaciones</Text>
+                        <Text style={s.menuTitulo}>{modalVacaciones.modo === 'solicitud' ? '🕓 Días que quieres pedir libres' : '🌴 Periodo de vacaciones'}</Text>
 
                         <Text style={s.vacLabel}>Fecha inicio</Text>
                         <View style={s.vacRow}>
@@ -1212,7 +1255,7 @@ export default function CalendarioScreen({ navigation, route }) {
                             <TouchableOpacity style={s.btnCancelarNota} onPress={() => setModalVacaciones(null)}>
                                 <Text style={s.btnCancelarNotaTexto}>Cancelar</Text>
                             </TouchableOpacity>
-                            <TouchableOpacity style={[s.btnGuardarNota, { backgroundColor: '#16a34a' }]} onPress={confirmarVacaciones}>
+                            <TouchableOpacity style={[s.btnGuardarNota, { backgroundColor: modalVacaciones.modo === 'solicitud' ? '#ea580c' : '#16a34a' }]} onPress={confirmarVacaciones}>
                                 <Text style={s.btnGuardarNotaTexto}>Confirmar</Text>
                             </TouchableOpacity>
                         </View>

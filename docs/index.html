@@ -58,7 +58,7 @@ input[type=text],input[type=password],input[type=tel]{width:100%;border:2px soli
 .c.libre{background:var(--libre);color:var(--libret)}.c.trab{background:var(--trab);color:var(--trabt)}
 .c.sub{background:var(--sub);color:var(--subt)}.c.lrj{background:var(--lrj);color:var(--lrjt)}
 .c.fest{background:#ef4444;color:#000}.c.fest.libre,.c.fest.sub,.c.fest.lrj{color:#fff}
-.c.vac{background:#dcfce7;color:#166534;border-color:#16a34a}.c.inter{background:#fef08a;color:#713f12;border-color:#eab308}
+.c.vac{background:#dcfce7;color:#166534;border-color:#16a34a}.c.sol{background:#ffedd5;color:#9a3412;border-color:#f97316}.c.inter{background:#fef08a;color:#713f12;border-color:#eab308}
 .c.cl{background:#fecaca;color:#991b1b;border-color:#ef4444}.c.pend{background:#f3e8ff;color:#6b21a8;border-color:#9333ea}
 .c.gen{background:#fdf2f8;color:#be185d;border-color:#f472b6}.c.l26{background:#fefce8;color:#b45309;border-color:#f59e0b}
 .c.hoy{font-weight:900;outline:2px solid var(--pri)}
@@ -211,7 +211,7 @@ function mesHTML(y,m,g,t,cam,opt){
     let cl='c '+(real?'libre':'trab');
     if(lib&&real){if(lrj)cl='c lrj';else if(sub)cl='c sub'}
     if(esFestivo(y,m,d))cl+=' fest'+(real?' libre':'');
-    if(c){cl+=' '+({'b-vac':'vac','b-inter':'inter','b-cambio-libre':'cl','b-pend':'pend','b-generado':'gen','b-l26':'l26'}[c.clase]||'')}
+    if(c){cl+=' '+({'b-vac':'vac','b-solic':'sol','b-inter':'inter','b-cambio-libre':'cl','b-pend':'pend','b-generado':'gen','b-l26':'l26'}[c.clase]||'')}
     if(hoy.getFullYear()===y&&hoy.getMonth()===m&&hoy.getDate()===d)cl+=' hoy';
     if(opt.click&&notas&&leerDia(notas,y,m,d))cl+=' nota';
     h+='<div class="'+cl+'"'+(opt.click?' data-d="'+d+'" data-m="'+m+'"':'')+'>'+d+'</div>';
@@ -431,6 +431,7 @@ function accionDia(y,m,d,c){
   if(c==='nota'){editarNotaDia(y,m,d)}
   else if(c==='propio'){iniciarSel('propio',d,m,null)}
   else if(c==='b-vac'){vacModal(y,m,d)}
+  else if(c==='b-solic'){vacModal(y,m,d,true)}
   else if(c==='generado'){generadoDia(y,m,d)}
   else if(c==='convenio'){irHist('convenio',{d:d,m:m,y:y})}
   else if(c==='pendiente'){pendienteDia(y,m,d)}
@@ -523,7 +524,7 @@ function abrirDia(y,m,d){
   if(c)h+='<span class="pill">'+esc(c.texto||c.clase)+'</span>';
   h+='</div>';
   h+='<button class="btn" data-cam="generado">✨ Generado</button><button class="btn" data-cam="convenio">📋 Convenio</button><button class="btn" data-cam="pendiente">⏳ Pendiente</button><button class="btn" data-cam="l26">🟡 L-26</button>';
-  h+='<button class="btn" data-cam="b-vac">🌴 Vacaciones</button><button class="btn" data-cam="b-cambio-libre">🎁 Libre sin compensación</button><button class="btn" data-cam="b-inter">🟡 Trabajado (en día libre)</button>';
+  h+='<button class="btn" data-cam="b-vac">🌴 Vacaciones</button><button class="btn" data-cam="b-solic">🕓 Solicitar libre (pendiente de aprobar)</button><button class="btn" data-cam="b-cambio-libre">🎁 Libre sin compensación</button><button class="btn" data-cam="b-inter">🟡 Trabajado (en día libre)</button>';
   h+='<button class="btn" data-cam="propio">🔄 Cambio propio</button><button class="btn" data-cam="nota">📝 '+(leerDia(notas,y,m,d)?'Editar nota':'Añadir nota')+'</button>';
   if(S.modoGrupo&&miembros.length>1)h+='<button class="btn" data-cam="comp">🤝 Cambio con compañero</button>';
   if(c)h+='<button class="btn red" data-cam="quitar">🗑️ '+(c.linkedUid?'Borrar cambio':'Quitar marca')+'</button>';
@@ -686,9 +687,10 @@ function borrarItemH(k){
   quitarItem(k,false);
 }
 const MAX_LIBRES_VAC=8;
-function vacModal(y,m,d){
+function vacModal(y,m,d,sol){
+  window._vacSol=!!sol;
   const iso=(yy,mm,dd)=>yy+'-'+String(mm+1).padStart(2,'0')+'-'+String(dd).padStart(2,'0'),st='width:100%;padding:10px;font-size:16px;margin:4px 0 12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box';
-  modal('<h2>🌴 Periodo de vacaciones</h2><div class="small">Desde</div><input type="date" id="vi" style="'+st+'" value="'+iso(y,m,d)+'"><div class="small">Hasta (incluido)</div><input type="date" id="vf" style="'+st+'" value="'+iso(y,m,d)+'"><button class="btn fill" id="vok">✅ Guardar vacaciones</button><button class="btn" onclick="cerrarModal()">Cancelar</button>');
+  modal('<h2>'+(sol?'🕓 Días que quieres pedir libres':'🌴 Periodo de vacaciones')+'</h2><div class="small">Desde</div><input type="date" id="vi" style="'+st+'" value="'+iso(y,m,d)+'"><div class="small">Hasta (incluido)</div><input type="date" id="vf" style="'+st+'" value="'+iso(y,m,d)+'"><button class="btn fill" id="vok">'+(sol?'✅ Guardar solicitud':'✅ Guardar vacaciones')+'</button><button class="btn" onclick="cerrarModal()">Cancelar</button>');
   $('modalc').onclick=ev=>{if(ev.target.id==='vok')confirmarVac()};
 }
 async function chequeoExceso(sim,finTxt){
@@ -707,6 +709,16 @@ async function confirmarVac(){
   if(ff<fi){alert('La fecha fin debe ser igual o posterior a la de inicio.');return}
   if((ff-fi)/864e5>120){alert('El periodo es demasiado largo (máximo 120 días).');return}
   try{
+    if(window._vacSol){
+      const upS={};let nS=0,sk=0;
+      for(let f=new Date(fi);f<=ff;f.setDate(f.getDate()+1)){
+        const yy=f.getFullYear(),mm=f.getMonth(),dd=f.getDate();
+        if(cambios[claveActual(cambios,yy,mm,dd)]){sk++;continue}
+        upS['cambios/'+S.miID+'/'+claveDia(yy,mm,dd)]={clase:'b-solic',texto:'Solicitado (pendiente de aprobar)'};nS++;
+      }
+      await db.ref().update(upS);cerrarModal();
+      alert('✅ '+nS+' días marcados como solicitados.'+(sk?'\n'+sk+' no se han marcado porque ya tenían otro cambio.':''));return;
+    }
     const up={},sim=Object.assign({},cambios),H=hist||{};let n=0;
     for(let f=new Date(fi);f<=ff;f.setDate(f.getDate()+1)){
       const yy=f.getFullYear(),mm=f.getMonth(),dd=f.getDate(),k=claveDia(yy,mm,dd),ex=cambios[claveActual(cambios,yy,mm,dd)];
@@ -755,6 +767,13 @@ async function marcarDia(y,m,d,clase){
     if(clase==='quitar'){
       if(prev&&prev.linkedUid){await borrarCambioComp(key,prev);return}
       if(prev&&prev.clase==='b-vac'){await borrarVacaciones(key);return}
+      if(prev&&prev.clase==='b-solic'){
+        const ks=[key],ck=(f)=>{const k2=claveActual(cambios,f.getFullYear(),f.getMonth(),f.getDate()),c2=cambios[k2];return c2&&c2.clase==='b-solic'?k2:null};
+        let f=new Date(y,m,d-1),k2;while((k2=ck(f))){ks.push(k2);f.setDate(f.getDate()-1)}
+        f=new Date(y,m,d+1);while((k2=ck(f))){ks.push(k2);f.setDate(f.getDate()+1)}
+        let todos=false;if(ks.length>1)todos=confirm('Esta solicitud tiene '+ks.length+' días seguidos.\n\nAceptar = quitar toda la solicitud\nCancelar = quitar solo este día');
+        const upQ={};(todos?ks:[key]).forEach(k=>{upQ['cambios/'+S.miID+'/'+k]=null});await db.ref().update(upQ);cerrarModal();return;
+      }
       if(prev&&prev.histKey&&prev.texto==='Libre sin compensación'){
         if(hist[prev.histKey]&&hist[prev.histKey].usado){alert('Este día ya se ha usado. Gestiónalo desde la app de Android.');return}
         await db.ref('historial2/'+S.miID+'/'+prev.histKey).remove();await db.ref('cambios/'+S.miID+'/'+key).remove();cerrarModal();return;
