@@ -9,21 +9,21 @@ function estiloDia(cambio, esLibre, lrj, sub, festivo) {
     if (cambio.clase === 'b-inter') libreReal = false;
     if (cambio.clase === 'b-cambio-libre') libreReal = true;
   }
-  let bg = libreReal ? '#fecaca' : '#f1f5f9';
-  let fg = libreReal ? '#991b1b' : '#334155';
+  let bg = libreReal ? '#fca5a5' : '#f1f5f9';
+  let fg = libreReal ? '#7f1d1d' : '#334155';
   if (esLibre && libreReal) {
-    if (lrj) { bg = '#a7f3d0'; fg = '#065f46'; }
-    else if (sub) { bg = '#bfdbfe'; fg = '#1e3a8a'; }
+    if (lrj) { bg = '#6ee7b7'; fg = '#064e3b'; }
+    else if (sub) { bg = '#93c5fd'; fg = '#1e3a8a'; }
   }
   if (festivo) { bg = '#ef4444'; fg = libreReal ? '#ffffff' : '#000000'; }
   if (cambio) {
-    if (cambio.clase === 'b-vac') { bg = '#dcfce7'; fg = '#166534'; }
-    if (cambio.clase === 'b-solic') { bg = '#ffedd5'; fg = '#9a3412'; }
-    if (cambio.clase === 'b-pend') { bg = '#f3e8ff'; fg = '#6b21a8'; }
-    if (cambio.clase === 'b-inter') { bg = '#fef08a'; fg = '#713f12'; }
-    if (cambio.clase === 'b-cambio-libre') { bg = '#fecaca'; fg = '#991b1b'; }
-    if (cambio.clase === 'b-generado') { bg = '#fdf2f8'; fg = '#be185d'; }
-    if (cambio.clase === 'b-l26') { bg = '#fefce8'; fg = '#b45309'; }
+    if (cambio.clase === 'b-vac') { bg = '#86efac'; fg = '#14532d'; }
+    if (cambio.clase === 'b-solic') { bg = '#fdba74'; fg = '#7c2d12'; }
+    if (cambio.clase === 'b-pend') { bg = '#d8b4fe'; fg = '#581c87'; }
+    if (cambio.clase === 'b-inter') { bg = '#fde047'; fg = '#713f12'; }
+    if (cambio.clase === 'b-cambio-libre') { bg = '#fca5a5'; fg = '#7f1d1d'; }
+    if (cambio.clase === 'b-generado') { bg = '#f9a8d4'; fg = '#831843'; }
+    if (cambio.clase === 'b-l26') { bg = '#fcd34d'; fg = '#78350f'; }
   }
   return { bg, fg };
 }
