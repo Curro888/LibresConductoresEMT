@@ -206,12 +206,12 @@ function mesHTML(y,m,g,t,cam,opt){
   for(let i=0;i<start;i++)h+='<div></div>';
   for(let d=1;d<=n;d++){
     const sub=(L.subgrupo[m]||[]).includes(d), lrj=(L.lrj[m]||[]).includes(d), lib=(L.libres[m]||[]).includes(d)||sub||lrj;
-    const c=leerDia(cam,y,m,d); let real=lib;
+    let c=leerDia(cam,y,m,d); if(c&&opt.privado&&c.clase!=='b-vac'&&String(c.linkedUid)!==String(opt.miID))c=null; let real=lib; // privacidad: de otros solo vacaciones y cambios contigo
     if(c){if(c.clase==='b-cambio-libre'||c.clase==='b-vac')real=true;else if(['b-inter','b-pend','b-generado','b-l26'].includes(c.clase))real=false}
     let cl='c '+(real?'libre':'trab');
     if(lib&&real){if(lrj)cl='c lrj';else if(sub)cl='c sub'}
     if(esFestivo(y,m,d))cl+=' fest'+(real?' libre':'');
-    if(c&&!(opt.privado&&String(c.linkedUid)!==String(opt.miID))){cl+=' '+({'b-vac':'vac','b-inter':'inter','b-cambio-libre':'cl','b-pend':'pend','b-generado':'gen','b-l26':'l26'}[c.clase]||'')}
+    if(c){cl+=' '+({'b-vac':'vac','b-inter':'inter','b-cambio-libre':'cl','b-pend':'pend','b-generado':'gen','b-l26':'l26'}[c.clase]||'')}
     if(hoy.getFullYear()===y&&hoy.getMonth()===m&&hoy.getDate()===d)cl+=' hoy';
     if(opt.click&&notas&&leerDia(notas,y,m,d))cl+=' nota';
     h+='<div class="'+cl+'"'+(opt.click?' data-d="'+d+'" data-m="'+m+'"':'')+'>'+d+'</div>';
@@ -835,7 +835,7 @@ function verCompanero(id){
   const p=miembros.find(x=>x.id===id);if(!p)return;
   const cam=id===S.miID?cambios:(cambiosTodos[id]||{});
   let h='<h2>'+esc(p.n)+'</h2><div class="small">'+esc(textoPerfil(p))+'</div>'+selectorAnio()+LEYENDA+avisoSinDatos(p.g,p.t);
-  // Privacidad: del calendario de otra persona solo se ve libre/trabaja; el motivo (colores) solo si el cambio es contigo
+  // Privacidad: del calendario de otra persona solo se ven sus vacaciones y los cambios hechos contigo
   for(let m=0;m<12;m++)h+=mesHTML(anio,m,p.g,p.t,cam,{privado:id!==S.miID,miID:S.miID});
   h+='<button class="btn" onclick="cerrarModal()">Cerrar</button>';
   modal(h);window._vc=id;
