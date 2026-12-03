@@ -185,3 +185,40 @@ export async function programarAlerta14() {
     return false;
   }
 }
+
+
+// Aviso para una solicitud de días libres pendiente de aprobar. Se programa en el propio móvil (sin internet).
+// El identificador lleva la clave del primer día para poder cancelarlo si se quita o se cambia esa marca.
+export async function programarAvisoSolicitudLibre(clave, fechaAviso, cuerpo) {
+  try {
+    if (Platform.OS === 'web') return false;
+    let { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'granted') {
+      const r = await Notifications.requestPermissionsAsync();
+      status = r.status;
+    }
+    if (status !== 'granted') return false;
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('default', {
+        name: 'default',
+        importance: Notifications.AndroidImportance.MAX,
+      });
+    }
+    await Notifications.scheduleNotificationAsync({
+      identifier: 'solic-' + clave,
+      content: { title: '🕓 Solicitud pendiente de aprobar', body: cuerpo, sound: 'default' },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fechaAviso },
+    });
+    return true;
+  } catch (e) {
+    console.log('Aviso de solicitud:', e?.message || e);
+    return false;
+  }
+}
+
+export async function cancelarAvisoSolicitudLibre(clave) {
+  try {
+    if (Platform.OS === 'web') return;
+    await Notifications.cancelScheduledNotificationAsync('solic-' + clave);
+  } catch (e) {}
+}

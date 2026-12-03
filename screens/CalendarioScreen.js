@@ -16,7 +16,7 @@ import { nombreGrupoSub } from '../config/libresConductores';
 import { anioInicial, equipoBase, mesesArr, getDiasLibres, getDiasEspeciales, esFestivo, getGruposLibres, MAX_LIBRES_VAC, claveDia, leerDia, partesDia, claveDiaActual, esDiaLibre } from '../config/datos';
 import { useTheme } from '../context/ThemeContext';
 import { useNetworkStatus } from '../hooks/useNetworkStatus'; // añadido: aviso de sin conexión
-import { enviarPushA, programarRecordatorioSolicitudes } from '../services/notifications';
+import { enviarPushA, programarRecordatorioSolicitudes, programarAvisoSolicitudLibre, cancelarAvisoSolicitudLibre } from '../services/notifications';
 
 const { width: SW } = Dimensions.get('window');
 const PANEL_W = SW * 0.75;
@@ -523,6 +523,7 @@ export default function CalendarioScreen({ navigation, route }) {
         setMenuDia(null);
         const key = claveDiaActual(cambios, anio, mIdx, d);
         const r = ref(db, 'cambios/' + sesion.miID + '/' + key);
+        if (tipo !== 'borrar' && tipo !== 'solicitud' && tipo !== 'nota' && cambios[key]?.clase === 'b-solic') cancelarAvisoSolicitudLibre(key);
 
         if (tipo === 'borrar') {
             const snapCambio = cambios[key];
@@ -556,7 +557,7 @@ export default function CalendarioScreen({ navigation, route }) {
                     keysTramo.push(claveDiaActual(cambios, f.getFullYear(), f.getMonth(), f.getDate()));
                     f.setDate(f.getDate() + 1);
                 }
-                const quitar = async (keys) => { for (const k of keys) await remove(ref(db, 'cambios/' + sesion.miID + '/' + k)); };
+                const quitar = async (keys) => { for (const k of keys) { cancelarAvisoSolicitudLibre(k); await remove(ref(db, 'cambios/' + sesion.miID + '/' + k)); } };
                 if (keysTramo.length === 1) { await quitar([key]); return; }
                 Alert.alert('🕓 Solicitado', `Esta solicitud tiene ${keysTramo.length} días seguidos. ¿Qué quieres quitar?`, [
                     { text: 'Cancelar', style: 'cancel' },
@@ -1145,19 +1146,40 @@ export default function CalendarioScreen({ navigation, route }) {
 
         if (modalVacaciones.modo === 'solicitud') {
             // Solicitud de días libres pendiente de aprobar: solo una marca propia, no genera nada ni cambia quién libra
-            let puestos = 0, saltados = 0;
+            let puestos = 0, saltados = 0, primera = null, ultima = null;
             for (const dia of dias) {
                 if (leerDia(cambios, dia.anio, dia.mIdx, dia.d)) { saltados++; continue; }
                 await set(ref(db, 'cambios/' + sesion.miID + '/' + claveDia(dia.anio, dia.mIdx, dia.d)), {
                     clase: 'b-solic', texto: 'Solicitado (pendiente de aprobar)'
                 });
                 puestos++;
+                if (!primera) primera = dia;
+                ultima = dia;
             }
-            Alert.alert('✅ Listo', `${puestos} días marcados como solicitados.` + (saltados ? `\n${saltados} no se han marcado porque ya tenían otro cambio.` : ''));
+            const resumen = `${puestos} días marcados como solicitados.` + (saltados ? `\n${saltados} no se han marcado porque ya tenían otro cambio.` : '');
+            if (!primera) { Alert.alert('ℹ️ Nada que marcar', resumen); return; }
+            const nombreDia = (x) => `${x.d} de ${String(mesesArr[x.mIdx]).toLowerCase()}`;
+            const txtPeriodo = puestos === 1 ? `el ${nombreDia(primera)}` : `del ${nombreDia(primera)} al ${nombreDia(ultima)}`;
+            const claveAviso = claveDia(primera.anio, primera.mIdx, primera.d);
+            const opcionesAviso = [{ n: 1, label: '1 día antes' }, { n: 3, label: '3 días antes' }, { n: 7, label: '1 semana antes' }]
+                .map(o => ({ ...o, fecha: new Date(primera.anio, primera.mIdx, primera.d - o.n, 9, 0, 0) }))
+                .filter(o => o.fecha.getTime() > Date.now());
+            if (opcionesAviso.length === 0) { Alert.alert('✅ Listo', resumen); return; }
+            Alert.alert('✅ ' + resumen, '¿Quieres un aviso antes del primer día, por si aún no te han respondido?\n\nToca fuera para no recibir aviso.',
+                opcionesAviso.map(o => ({
+                    text: o.label,
+                    onPress: async () => {
+                        const ok = await programarAvisoSolicitudLibre(claveAviso, o.fecha, `Tienes pendiente de aprobar tu solicitud ${txtPeriodo}.`);
+                        if (!ok) Alert.alert('🔕 Sin aviso', 'No se ha podido programar. Revisa que las notificaciones de la app estén permitidas.');
+                    }
+                })),
+                { cancelable: true }
+            );
             return;
         }
 
         for (const dia of dias) {
+            cancelarAvisoSolicitudLibre(claveDia(dia.anio, dia.mIdx, dia.d));
             await set(ref(db, 'cambios/' + sesion.miID + '/' + claveDia(dia.anio, dia.mIdx, dia.d)), {
                 clase: 'b-vac', texto: 'Vacaciones'
             });
