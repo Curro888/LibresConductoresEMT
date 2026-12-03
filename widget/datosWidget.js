@@ -18,6 +18,7 @@ function estiloDia(cambio, esLibre, lrj, sub, festivo) {
   if (festivo) { bg = '#ef4444'; fg = libreReal ? '#ffffff' : '#000000'; }
   if (cambio) {
     if (cambio.clase === 'b-vac') { bg = '#dcfce7'; fg = '#166534'; }
+    if (cambio.clase === 'b-solic') { bg = '#ffedd5'; fg = '#9a3412'; }
     if (cambio.clase === 'b-pend') { bg = '#f3e8ff'; fg = '#6b21a8'; }
     if (cambio.clase === 'b-inter') { bg = '#fef08a'; fg = '#713f12'; }
     if (cambio.clase === 'b-cambio-libre') { bg = '#fecaca'; fg = '#991b1b'; }
