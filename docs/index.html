@@ -937,6 +937,7 @@ async function editarNotaKey(k){
 async function borrarHist(x){
   const i=x.indexOf('|'),tipo=x.slice(0,i),k=x.slice(i+1);
   if(tipo==='vac'){await borrarVacaciones(k);return}
+  if(tipo==='sol'){if(!confirm('¿Quitar este día de las solicitudes pendientes?'))return;try{await db.ref('cambios/'+S.miID+'/'+k).remove()}catch(e){alert('No se pudo borrar: '+(e.code||e.message||e))}return}
   if(tipo==='par'){if(!confirm('¿Borrar este cambio?'))return;const up={};k.split('|').forEach(q=>{up['cambios/'+S.miID+'/'+q]=null});try{await db.ref().update(up)}catch(e){alert('No se pudo borrar: '+(e.code||e.message||e))}return}
   if(!confirm('¿Borrar esto?'))return;
   try{
@@ -957,13 +958,15 @@ const HCATS=[
  {k:'cambios',e:'🔄',n:'Cambios',s:'Permutas',c:'#2563eb'},
  {k:'notas',e:'📝',n:'Notas',s:'Anotaciones',c:'#0e7490'},
  {k:'graciosos',e:'🎁',n:'Sin comp.',s:'Sin cobrar',c:'#0891b2'},
- {k:'l26',e:'🟡',n:'L-26',s:'Días L-26',c:'#b45309'}];
+ {k:'l26',e:'🟡',n:'L-26',s:'Días L-26',c:'#b45309'},
+ {k:'solicitudes',e:'🕓',n:'Solicitudes',s:'Por aprobar',c:'#ea580c'}];
 function hLista(){
   const H=Object.entries(hist||{}).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
   const f=fn=>H.filter(([,x])=>fn(x));
   return {generados:f(x=>x.cat==='generado'&&x.subtipo!=='convenio'),convenio:f(x=>x.cat==='generado'&&x.subtipo==='convenio'),pendientes:f(x=>x.cat==='pendiente'),graciosos:f(x=>x.cat==='libreGracioso'),l26:f(x=>x.cat==='l26'),comp:f(x=>x.cat==='comp'),
     vacaciones:Object.entries(cambios).filter(([,c])=>c&&c.clase==='b-vac').sort((a,b)=>ordKey(a[0])-ordKey(b[0])),
     propios:Object.entries(cambios).filter(([,c])=>c&&!c.linkedUid&&!c.histKey&&/\(x \d+\/\d+\)/.test(c.texto||'')).sort((a,b)=>ordKey(a[0])-ordKey(b[0])),
+    solicitudes:Object.entries(cambios).filter(([,c])=>c&&c.clase==='b-solic').sort((a,b)=>ordKey(a[0])-ordKey(b[0])),
     notas:Object.entries(notas||{}).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0))};
 }
 function parPropios(arr){
@@ -984,8 +987,8 @@ function itemHist(k,x,col,hv){
 function vHist(){
   const L=hLista(),sinUsar=a=>a.filter(([,x])=>!x.usado).length;
   if(!HV){
-    const cnt={generados:sinUsar(L.generados),convenio:sinUsar(L.convenio),vacaciones:L.vacaciones.length,pendientes:sinUsar(L.pendientes),cambios:L.comp.length+parPropios(L.propios).length,notas:L.notas.length,graciosos:L.graciosos.length,l26:sinUsar(L.l26)};
-    let h='<div class="sec">Tu historial</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+HCATS.map(c=>'<button class="tile" style="background:'+c.c+';margin:0" data-hv="'+c.k+'"><div class="circ">'+c.e+'</div><div><b>'+c.n+(cnt[c.k]?' ('+cnt[c.k]+')':'')+'</b><small>'+c.s+'</small></div></button>').join('')+'<button class="tile" style="background:#64748b;margin:0" data-aj="webemt"><div class="circ">🌐</div><div><b>Web EMT</b><small>Portal corporativo</small></div></button></div>';
+    const cnt={generados:sinUsar(L.generados),convenio:sinUsar(L.convenio),vacaciones:L.vacaciones.length,pendientes:sinUsar(L.pendientes),cambios:L.comp.length+parPropios(L.propios).length,notas:L.notas.length,graciosos:L.graciosos.length,l26:sinUsar(L.l26),solicitudes:L.solicitudes.length};
+    let h='<div class="sec">Tu historial</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+(tl=>HCATS.filter(c=>c.k!=='solicitudes').map(tl).join('')+'<button class="tile" style="background:#64748b;margin:0" data-aj="webemt"><div class="circ">🌐</div><div><b>Web EMT</b><small>Portal corporativo</small></div></button>'+HCATS.filter(c=>c.k==='solicitudes').map(tl).join('')+'</div>')(c=>'<button class="tile" style="background:'+c.c+';margin:0" data-hv="'+c.k+'"><div class="circ">'+c.e+'</div><div><b>'+c.n+(cnt[c.k]?' ('+cnt[c.k]+')':'')+'</b><small>'+c.s+'</small></div></button>');
     h+='<div class="card small" style="margin-top:14px">Toca una tarjeta para ver tus días generados, de convenio, pendientes y L-26. Desde ahí puedes añadirlos, usarlos, editarlos o borrarlos.</div>';
     $('main').innerHTML=h;return;
   }
@@ -998,6 +1001,9 @@ function vHist(){
     h+=bannerDO()+(arr.length?arr.map(([k,x])=>itemHist(k,x,c.c,HV)).join(''):vacio('No hay nada todavía'));
   }else if(HV==='vacaciones'){
     h+=L.vacaciones.length?L.vacaciones.map(([k,x])=>'<div class="fila" style="border-left:5px solid '+c.c+'"><div class="t"><b>'+fechaKey(k)+'</b><div>'+esc(x.texto||'Vacaciones')+'</div></div><button class="chip" data-hd="vac|'+esc(k)+'">🗑️</button></div>').join(''):vacio('No hay vacaciones marcadas');
+  }else if(HV==='solicitudes'){
+    h+='<div class="card small">Cuando te aprueben un día, márcalo como vacaciones desde el calendario; si no, quítalo.</div>';
+    h+=L.solicitudes.length?L.solicitudes.map(([k,x])=>'<div class="fila" style="border-left:5px solid '+c.c+'"><div class="t"><b>'+fechaKey(k)+'</b><div>'+esc(x.texto||'Solicitado (pendiente de aprobar)')+'</div></div><button class="chip" data-hd="sol|'+esc(k)+'">🗑️</button></div>').join(''):vacio('No tienes solicitudes pendientes');
   }else if(HV==='cambios'){
     h+=L.comp.length+L.propios.length?'':vacio('No hay cambios realizados');
     const PP=parPropios(L.propios);
