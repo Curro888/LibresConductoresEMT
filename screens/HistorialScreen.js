@@ -9,6 +9,7 @@ import { db } from '../config/firebase';
 import { ref, onValue, push, set, remove, update, get } from 'firebase/database';
 import { anioInicial, mesesArr, equipoBase, getDiasLibres, MAX_LIBRES_VAC, esFestivo, claveDia, claveDiaVieja, leerDia, partesDia, claveDiaActual } from '../config/datos';
 import { useTheme } from '../context/ThemeContext';
+import { cancelarAvisoSolicitudLibre } from '../services/notifications';
 
 const { width: SW } = Dimensions.get('window');
 
@@ -428,6 +429,13 @@ export default function HistorialScreen({ navigation, route }) {
     const libresGraciosos = Object.entries(historial).filter(([, h]) => h.cat === 'libreGracioso');
     const l26 = Object.entries(historial).filter(([, h]) => h.cat === 'l26');
     const vacaciones = Object.entries(cambios).filter(([, c]) => c && c.clase === 'b-vac');
+    // Días marcados como "Solicitar libre (pendiente de aprobar)", ordenados por fecha
+    const solicitudes = Object.entries(cambios)
+        .filter(([, c]) => c && c.clase === 'b-solic')
+        .sort((a, b) => {
+            const pa = partesDia(a[0]), pb = partesDia(b[0]);
+            return (pa.anio - pb.anio) || (pa.mIdx - pb.mIdx) || (pa.dia - pb.dia);
+        });
 
     // Cambios con compañero: se leen de historial2 (una sola tarjeta por intercambio)
     const cambiosComp = Object.entries(historial)
@@ -478,6 +486,7 @@ export default function HistorialScreen({ navigation, route }) {
         { key: 'generados', label: '✨', nombre: 'Generados', count: generados.filter(([,h]) => !h.usado).length },
         { key: 'convenio', label: '📋', nombre: 'Convenio', count: convenio.filter(([,h]) => !h.usado).length },
         { key: 'vacaciones', label: '🌴', nombre: 'Vacaciones', count: vacaciones.length },
+        { key: 'solicitudes', label: '🕓', nombre: 'Solicitudes', count: solicitudes.length },
         { key: 'pendientes', label: '⏳', nombre: 'Pendientes', count: pendientes.filter(([,h]) => !h.usado).length },
         { key: 'cambios', label: '🔄', nombre: 'Cambios', count: totalCambios },
         { key: 'notas', label: '📝', nombre: 'Notas', count: Object.keys(notas).length },
@@ -619,6 +628,27 @@ export default function HistorialScreen({ navigation, route }) {
         );
     }
 
+    function renderSolicitud(key, cambio) {
+        const { anio, mIdx: m, dia: d } = partesDia(key);
+        return (
+            <View key={key} style={[s.item, { borderLeftColor: '#f97316' }]}>
+                <View style={s.itemInfo}>
+                    <Text style={s.itemFecha}>{d}/{m+1}/{anio}</Text>
+                    <Text style={s.itemNota}>{cambio.texto || 'Solicitado (pendiente de aprobar)'}</Text>
+                </View>
+                <TouchableOpacity style={s.btnBorrar} onPress={() => {
+                    Alert.alert('🗑️ Quitar solicitud', '¿Quitar este día de las solicitudes pendientes?', [
+                        { text: 'Cancelar', style: 'cancel' },
+                        { text: 'Quitar', style: 'destructive', onPress: async () => {
+                            try { await cancelarAvisoSolicitudLibre(key); } catch (e) {}
+                            await remove(ref(db, 'cambios/' + sesion.miID + '/' + key));
+                        } }
+                    ]);
+                }}><Text style={s.btnBorrarTexto}>🗑️</Text></TouchableOpacity>
+            </View>
+        );
+    }
+
     const esConvenio = modalUsar?.item?.subtipo === 'convenio';
     const esPendiente = modalUsar?.item?.cat === 'pendiente';
 
@@ -657,6 +687,16 @@ export default function HistorialScreen({ navigation, route }) {
                             <Text style={s.portadaEmoji}>🌐</Text>
                             <Text style={[s.portadaNombre, { color: '#334155' }]}>Web EMT</Text>
                             <Text style={[s.portadaSub, { color: '#334155' }]}>Portal corporativo</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={[s.portadaCard, { backgroundColor: '#fff7ed', borderColor: '#f97316' }]} onPress={() => { setTab('solicitudes'); setEnPortada(false); }}>
+                            <Text style={s.portadaEmoji}>🕓</Text>
+                            <Text style={[s.portadaNombre, { color: '#c2410c' }]}>Solicitudes</Text>
+                            <Text style={[s.portadaSub, { color: '#c2410c' }]}>Por aprobar</Text>
+                            {solicitudes.length > 0 && (
+                                <View style={[s.portadaBadge, { backgroundColor: '#f97316' }]}>
+                                    <Text style={s.portadaBadgeTexto}>{solicitudes.length}</Text>
+                                </View>
+                            )}
                         </TouchableOpacity>
                     </View>
                 </ScrollView>
@@ -700,6 +740,14 @@ export default function HistorialScreen({ navigation, route }) {
                         <Text style={s.seccionTitulo}>🌴 Vacaciones marcadas</Text>
                         {vacaciones.length === 0 && <Text style={s.vacio}>No hay vacaciones marcadas</Text>}
                         {vacaciones.map(([key, cambio]) => renderVacacion(key, cambio))}
+                    </View>
+                )}
+                {tab === 'solicitudes' && (
+                    <View>
+                        <Text style={s.seccionTitulo}>🕓 Solicitudes pendientes de aprobar</Text>
+                        <Text style={s.vacio}>Cuando te aprueben un día, márcalo como vacaciones desde el calendario; si no, quítalo.</Text>
+                        {solicitudes.length === 0 && <Text style={s.vacio}>No tienes solicitudes pendientes</Text>}
+                        {solicitudes.map(([key, cambio]) => renderSolicitud(key, cambio))}
                     </View>
                 )}
                 {tab === 'pendientes' && (
