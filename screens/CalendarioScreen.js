@@ -1161,7 +1161,7 @@ export default function CalendarioScreen({ navigation, route }) {
             const nombreDia = (x) => `${x.d} de ${String(mesesArr[x.mIdx]).toLowerCase()}`;
             const txtPeriodo = puestos === 1 ? `el ${nombreDia(primera)}` : `del ${nombreDia(primera)} al ${nombreDia(ultima)}`;
             const claveAviso = claveDia(primera.anio, primera.mIdx, primera.d);
-            const opcionesAviso = [{ n: 1, label: '1 día antes' }, { n: 3, label: '3 días antes' }, { n: 7, label: '1 semana antes' }]
+            const opcionesAviso = [{ n: 7, label: '7 días antes' }, { n: 10, label: '10 días antes' }, { n: 15, label: '15 días antes' }]
                 .map(o => ({ ...o, fecha: new Date(primera.anio, primera.mIdx, primera.d - o.n, 9, 0, 0) }))
                 .filter(o => o.fecha.getTime() > Date.now());
             if (opcionesAviso.length === 0) { Alert.alert('✅ Listo', resumen); return; }
