@@ -79,7 +79,7 @@ export default function PerfilConductorForm({ value, onChange, soloCorreturnos =
     const sis = v.g ? sistemaDe(v.g) : sisElegido;
     const sistema = SISTEMAS_CONDUCTORES.find(x => x.id === sis) || SISTEMAS_CONDUCTORES[0];
     const esRsn = sis === 'R';
-    const textoGrupo = (g) => (sis === 'C' ? g : g.slice(1));
+    const textoGrupo = (g) => (sis === 'C' || sis === 'D' ? g : g.slice(1));
     const cambiarSistema = (id) => {
         Keyboard.dismiss();
         if (id === sis) return;

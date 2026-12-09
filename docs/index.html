@@ -141,12 +141,13 @@ const DSEM=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'
 const SUBS=['A','B','C','D','E','F','G','H','I','J'];
 const SUB_RSN_N=['41','42','43','44','45','46','47','48','49','50'];
 const SUB_RSN=['1','2','3','4','5','6','7','8','9','A','B','C','D','E','F','G','H','I','J','K'];
-const SISTEMAS=[{id:'C',nombre:'Línea convencional',grupos:['1','2','3','4','5']},{id:'B',nombre:'Búhos',grupos:['B1','B2','B3','B4','B5']},{id:'R',nombre:'R.S.N',grupos:['RA','RB','RN']}];
+const SISTEMAS=[{id:'C',nombre:'Línea convencional',grupos:['1','2','3','4','5']},{id:'B',nombre:'Búhos',grupos:['B1','B2','B3','B4','B5']},{id:'R',nombre:'R.S.N',grupos:['RA','RB','RN']},{id:'D',nombre:'Grupo D',grupos:['D']}];
 const ANIOS=Object.keys(POR_ANIO).map(Number).sort();
 const VACIO={libres:Array(12).fill([]),subgrupo:Array(12).fill([]),lrj:Array(12).fill([])};
 
-function sistemaDe(g){g=String(g||'');return g[0]==='R'?'R':g[0]==='B'?'B':'C'}
-function subgruposDe(g){return String(g)==='RN'?SUB_RSN_N:sistemaDe(g)==='R'?SUB_RSN:SUBS}
+function sistemaDe(g){g=String(g||'');return g[0]==='R'?'R':g[0]==='B'?'B':g==='D'?'D':'C'}
+const SUB_D=Array.from({length:50},(_,i)=>String(i+1));
+function subgruposDe(g){return String(g)==='D'?SUB_D:String(g)==='RN'?SUB_RSN_N:sistemaDe(g)==='R'?SUB_RSN:SUBS}
 function nombreGrupo(g){g=String(g||'');const s=sistemaDe(g);if(g==='RN')return 'R.S.N Nº41-50';return s==='B'?'Búhos '+g.slice(1):s==='R'?'R.S.N '+g.slice(1):'Grupo '+g}
 function nombreGrupoSub(g,t){g=String(g||'');if(g==='RN')return 'R.S.N Nº'+(t||'');return sistemaDe(g)==='R'?'R.S.N '+g.slice(1)+(t||''):nombreGrupo(g)+(t?' · '+t:'')}
 function etiquetaGrupo(g,t){g=String(g||'');const s=sistemaDe(g);return s==='B'?'Bú'+g.slice(1)+'·'+t:s==='R'?'RSN '+g.slice(1)+t:'G'+g+'·'+t}
@@ -261,7 +262,7 @@ function pantallaLogin(){
 }
 function pintaForm(cont,F){
   const P=F.P,sis=P.g?sistemaDe(P.g):F.sis,sd=SISTEMAS.find(x=>x.id===sis),rsn=sis==='R';
-  const tg=g=>sis==='C'?g:g.slice(1);
+  const tg=g=>sis==='C'||sis==='D'?g:g.slice(1);
   let h='<label>Tu sistema de libres</label><div class="chips">'+SISTEMAS.map(x=>'<button class="chip'+(sis===x.id?' on':'')+'" data-fs="'+x.id+'">'+x.nombre+'</button>').join('')+'</div>';
   h+='<label>'+(rsn?'Tu grupo R.S.N (primera letra de tu código)':'Tu grupo de libres')+'</label><div class="chips">'+sd.grupos.map(g=>'<button class="chip'+(P.g===g?' on':'')+'" data-fg="'+g+'">'+tg(g)+'</button>').join('')+'</div>';
   h+='<label>'+(rsn?'Resto de tu código (ej. en A1 es el 1; en AB es la B)':'Tu subgrupo')+'</label><div class="chips">'+subgruposDe(P.g||sd.grupos[0]).map(x=>'<button class="chip'+(P.t===x?' on':'')+'" data-ft="'+x+'">'+x+'</button>').join('')+'</div>';
@@ -865,7 +866,7 @@ function vGru(){
   if(!grVer.s){grVer.s=sistemaDe(S.miGrupoSesion);grVer.g=S.miGrupoSesion;grVer.t=S.miTipoSesion}
   const sd=SISTEMAS.find(x=>x.id===grVer.s);
   let h='<div class="chips" style="margin-bottom:8px">'+SISTEMAS.map(x=>'<button class="chip'+(grVer.s===x.id?' on':'')+'" data-gs="'+x.id+'">'+x.nombre+'</button>').join('')+'</div>';
-  h+='<div class="chips" style="margin-bottom:8px">'+sd.grupos.map(g=>'<button class="chip'+(grVer.g===g?' on':'')+'" data-gg="'+g+'">'+(grVer.s==='C'?g:g.slice(1))+'</button>').join('')+'</div>';
+  h+='<div class="chips" style="margin-bottom:8px">'+sd.grupos.map(g=>'<button class="chip'+(grVer.g===g?' on':'')+'" data-gg="'+g+'">'+(grVer.s==='C'||grVer.s==='D'?g:g.slice(1))+'</button>').join('')+'</div>';
   h+='<div class="chips" style="margin-bottom:10px">'+subgruposDe(grVer.g).map(x=>'<button class="chip'+(grVer.t===x?' on':'')+'" data-gt="'+x+'">'+x+'</button>').join('')+'</div>';
   h+='<div class="card" style="text-align:center"><b>'+esc(nombreGrupoSub(grVer.g,grVer.t))+'</b></div>'+selectorAnio()+LEYENDA+avisoSinDatos(grVer.g,grVer.t);
   for(let m=0;m<12;m++)h+=mesHTML(anio,m,grVer.g,grVer.t,{});

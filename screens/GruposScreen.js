@@ -51,6 +51,7 @@ export default function GruposScreen({ navigation }) {
                 const s = JSON.parse(raw);
                 setSesion(s);
                 setSistemaTab(sistemaDe(s.miGrupoSesion));
+                if (sistemaDe(s.miGrupoSesion) === 'D') setTurnoTab(subgruposDe('D').includes(s.miTipoSesion) ? s.miTipoSesion : '1');
                 if (s.grupoActual) {
                     unsubInfoGrupo = onValue(ref(db, 'grupos/' + s.grupoActual + '/miembros'), snap => {
                         const data = snap.val() || [];
@@ -249,7 +250,7 @@ export default function GruposScreen({ navigation }) {
                     <View style={sc.controlesCol}>
                         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={sc.turnoTabsScroll}>
                             {SISTEMAS_CONDUCTORES.map(x => (
-                                <TouchableOpacity key={x.id} style={[sc.turnoTab, sistemaTab === x.id && !verPersonales && sc.turnoTabActive]} onPress={() => { setVerPersonales(false); setSistemaTab(x.id); setTurnoTab('A'); setGrupoSeleccionado(null); }}>
+                                <TouchableOpacity key={x.id} style={[sc.turnoTab, sistemaTab === x.id && !verPersonales && sc.turnoTabActive]} onPress={() => { setVerPersonales(false); setSistemaTab(x.id); setTurnoTab(subgruposDe(x.grupos[0])[0]); setGrupoSeleccionado(null); }}>
                                     <Text style={[sc.turnoTabTexto, sistemaTab === x.id && !verPersonales && sc.turnoTabTextoActive]}>{x.nombre}</Text>
                                 </TouchableOpacity>
                             ))}
