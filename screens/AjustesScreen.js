@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView, Switch, TextInput, Image, Modal } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView, Switch, TextInput, Image, Modal, Linking } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
@@ -451,6 +451,17 @@ export default function AjustesScreen({ navigation }) {
                         </View>
                     )
                 )}
+
+                {/* Contactar con el creador (solo correo) */}
+                <TouchableOpacity style={s.card} onPress={() => Linking.openURL('mailto:currocalar888@gmail.com?subject=Libres%20Conductores').catch(() => Alert.alert('Contactar', 'Escribe a currocalar888@gmail.com'))}>
+                    <View style={s.filaSwitch}>
+                        <View>
+                            <Text style={s.cardTitulo}>📧 Contactar con el creador</Text>
+                            <Text style={s.cardSub}>Fallos, ideas o sugerencias: currocalar888@gmail.com</Text>
+                        </View>
+                        <Text style={s.flecha}>▶</Text>
+                    </View>
+                </TouchableOpacity>
 
                 {/* Acerca de */}
                 <TouchableOpacity style={s.card} onPress={() => setModalAcercaDe(true)}>
