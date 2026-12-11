@@ -881,15 +881,6 @@ function estadoCompVisible(id,p,y,m,d){
   if(c.linkedUid&&String(c.linkedUid)===String(S.miID)){if(c.clase==='b-cambio-libre')return true;if(c.clase==='b-inter')return false;return base}
   return c.clase==='b-vac'?true:base;
 }
-function compElegir(tipo,y,m,d){
-  const cs=window._cs;if(!cs)return;const x={y:y,m:m,d:d},ck=z=>z?z.y+'-'+z.m+'-'+z.d:'';
-  if(cs[tipo]&&ck(cs[tipo])===ck(x)){cs[tipo]=null;compararConmigo(cs.id);return}
-  cs[tipo]=x;
-  if(cs.A&&cs.B){const A=cs.A,B=cs.B,id=cs.id;window._cs=null;
-    if(A.y!==B.y){alert('Los dos días del cambio tienen que ser del mismo año.');compararConmigo(id);return}
-    anio=A.y;SEL={tipo:'comp',dA:A.d,mA:A.m,comp:id,anio:A.y};cerrarModal();confirmarSel(B.d,B.m);return}
-  compararConmigo(cs.id);
-}
 function compararConmigo(id){
   const p=miembros.find(x=>x.id===id);if(!p)return;
   const yo=misDatos(),DS=['dom','lun','mar','mié','jue','vie','sáb'],nom=esc(String(p.n||'').split(' ')[0]||'tu compañero');
@@ -897,21 +888,18 @@ function compararConmigo(id){
   for(let i=0;i<90;i++){const f=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()+i),y=f.getFullYear(),m=f.getMonth(),d=f.getDate();
     const a=esLibreFinal(y,yo.g,yo.t,m,d,cambios),b=estadoCompVisible(id,p,y,m,d),o={y:y,m:m,d:d,ds:f.getDay()};
     if(a&&b)r.ambos.push(o);else if(!a&&b)r.teCubre.push(o);else if(a&&!b)r.leCubres.push(o)}
-  const cs=(window._cs&&window._cs.id===id)?window._cs:(window._cs={id:id,A:null,B:null}),ck=x=>x?x.y+'-'+x.m+'-'+x.d:'';
-  function bloque(tit,exp,col,dias,tipo){
+  function bloque(tit,exp,col,dias){
     let h='<div class="card" style="border:2px solid '+col+'"><b style="color:'+col+'">'+tit+' ('+dias.length+')</b><div class="small" style="margin:2px 0 6px">'+exp+'</div>';
     if(!dias.length)h+='<div class="small"><i>Ningún día en los próximos 3 meses.</i></div>';
     let mes=-1;dias.forEach(x=>{if(x.m!==mes){if(mes!==-1)h+='</div>';mes=x.m;h+='<div style="font-weight:700;font-size:13px;margin-top:6px">'+MESES[x.m]+'</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">'}
-      const on=tipo&&ck(cs[tipo])===ck(x);
-      h+='<span'+(tipo?' onclick="compElegir(\''+tipo+'\','+x.y+','+x.m+','+x.d+')"':'')+' style="border:1px solid '+col+';background:'+(on?col:col+'22')+';color:'+(on?'#fff':'inherit')+';border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600'+(tipo?';cursor:pointer':'')+'">'+DS[x.ds]+' '+x.d+'</span>'});
+      h+='<span style="border:1px solid '+col+';background:'+col+'22;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600">'+DS[x.ds]+' '+x.d+'</span>'});
     if(mes!==-1)h+='</div>';
     return h+'</div>';
   }
   let h='<h2>🤝 Tú y '+nom+'</h2><div class="small" style="margin-bottom:10px">Próximos 3 meses</div>';
-  h+='<div style="text-align:center;font-weight:700;margin:0 0 10px">🔄 '+(cs.A?'Ahora toca un día azul: el que '+nom+' te da a cambio.':cs.B?'Ahora toca un día naranja: el que tú le das a cambio.':'Para proponer un cambio, toca un día azul y uno naranja.')+'</div>';
   h+=bloque('🟢 Libráis los dos','Días libres en común.','#16a34a',r.ambos);
-  h+=bloque('🙋 '+nom+' te puede cubrir','Tú trabajas y '+nom+' libra: días para pedirle un cambio.','#2563eb',r.teCubre,'B');
-  h+=bloque('↩️ Tú le puedes cubrir','Tú libras y '+nom+' trabaja: días que le puedes ofrecer.','#ea580c',r.leCubres,'A');
+  h+=bloque('🙋 '+nom+' te puede cubrir','Tú trabajas y '+nom+' libra: días para pedirle un cambio.','#2563eb',r.teCubre);
+  h+=bloque('↩️ Tú le puedes cubrir','Tú libras y '+nom+' trabaja: días que le puedes ofrecer.','#ea580c',r.leCubres);
   h+='<div class="small" style="text-align:center;margin:6px 0">De '+nom+' solo se tienen en cuenta su turno, sus vacaciones y los cambios que tenga contigo.</div>';
   h+='<button class="btn" onclick="verCompanero('+JSON.stringify(id).replace(/"/g,'&quot;')+')">← Volver a su calendario</button><button class="btn" onclick="cerrarModal()">Cerrar</button>';
   modal(h);
