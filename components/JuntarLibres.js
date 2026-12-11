@@ -1,9 +1,11 @@
 // Juntar libres: busca en los próximos 6 meses los huecos de trabajo (de 1 a 5 días)
 // entre dos tramos de libres. Pidiendo esos días se consiguen varios libres seguidos.
 // El botón "Solicitar" abre el formulario de "Solicitar libre" que ya tiene la app.
-// Además: exportar mis libres al calendario del móvil (archivo .ics).
+// Además: pasar mis libres al calendario del móvil. Si la app lleva el módulo de calendario
+// (versión de Play) los mete directamente; si no, crea un archivo .ics para abrirlo con el calendario.
 import React, { useMemo, useState } from 'react';
-import { View, Text, Modal, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { View, Text, Modal, ScrollView, TouchableOpacity, StyleSheet, Alert, Platform, Linking } from 'react-native';
+import { requireOptionalNativeModule } from 'expo';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { getDiasLibres, leerDia, esDiaLibre, mesesArr } from '../config/datos';
@@ -53,6 +55,67 @@ const fmt = (f) => `${DIAS_CORTOS[f.getDay()]} ${f.getDate()} ${String(mesesArr[
 function pad(n) { return String(n).padStart(2, '0'); }
 function fechaIcs(f) { return f.getFullYear() + pad(f.getMonth() + 1) + pad(f.getDate()); }
 
+// Días a pasar: de hoy a final del año que viene
+function diasParaCalendario(grupo, turno, cambios) {
+    const hoy = new Date();
+    const fin = new Date(hoy.getFullYear() + 1, 11, 31);
+    const res = [];
+    for (let f = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()); f <= fin; f.setDate(f.getDate() + 1)) {
+        if (!libreFinal(grupo, turno, cambios, f)) continue;
+        const c = leerDia(cambios || {}, f.getFullYear(), f.getMonth(), f.getDate());
+        res.push({ f: new Date(f), titulo: c && c.clase === 'b-vac' ? 'Vacaciones' : 'Libre' });
+    }
+    return { dias: res, desde: new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()), hasta: new Date(fin.getFullYear(), 11, 31, 23, 59) };
+}
+
+// ---- Meter los libres directamente en el calendario del móvil ----
+// Solo funciona si la app se compiló con expo-calendar; si no, devuelve null y se usa el archivo .ics.
+export function calendarioDirectoDisponible() {
+    try { return !!requireOptionalNativeModule('ExpoCalendar'); } catch (e) { return false; }
+}
+
+async function buscarOCrearCalendario(Cal, nombre) {
+    const lista = await Cal.getCalendarsAsync(Cal.EntityTypes.EVENT);
+    const ya = lista.find(c => c.title === nombre && c.allowsModifications !== false);
+    if (ya) return ya.id;
+    const color = '#7c3aed';
+    if (Platform.OS === 'ios') {
+        let fuente = null;
+        try { const def = await Cal.getDefaultCalendarAsync(); fuente = def && def.source; } catch (e) { }
+        if (!fuente) { const fuentes = await Cal.getSourcesAsync(); fuente = fuentes.find(x => x.type === 'local') || fuentes[0]; }
+        return Cal.createCalendarAsync({ title: nombre, color, entityType: Cal.EntityTypes.EVENT, sourceId: fuente && fuente.id, source: fuente, name: nombre });
+    }
+    return Cal.createCalendarAsync({
+        title: nombre, name: nombre, color, entityType: Cal.EntityTypes.EVENT,
+        source: { isLocalAccount: true, name: nombre }, ownerAccount: nombre,
+        accessLevel: Cal.CalendarAccessLevel.OWNER, isVisible: true, isSynced: true,
+    });
+}
+
+// Devuelve el número de días metidos, o -1 si no hay permiso
+export async function meterEnCalendario(grupo, turno, cambios, nombreApp) {
+    const Cal = require('expo-calendar');
+    const perm = await Cal.requestCalendarPermissionsAsync();
+    if (!perm || perm.status !== 'granted') return -1;
+    const calId = await buscarOCrearCalendario(Cal, nombreApp);
+    const { dias, desde, hasta } = diasParaCalendario(grupo, turno, cambios);
+    // Se borran los que puso la app antes, para que nunca salgan repetidos y se actualicen los cambios
+    const viejos = await Cal.getEventsAsync([calId], desde, hasta);
+    for (const ev of viejos) { try { await Cal.deleteEventAsync(ev.id); } catch (e) { } }
+    const android = Platform.OS === 'android';
+    for (const x of dias) {
+        const y = x.f.getFullYear(), m = x.f.getMonth(), d = x.f.getDate();
+        // En Android los eventos de día completo van en hora UTC; en iPhone, en hora local
+        const ini = android ? new Date(Date.UTC(y, m, d)) : new Date(y, m, d);
+        const fin = android ? new Date(Date.UTC(y, m, d + 1)) : new Date(y, m, d + 1);
+        await Cal.createEventAsync(calId, {
+            title: x.titulo, allDay: true, startDate: ini, endDate: fin,
+            timeZone: android ? 'UTC' : undefined, availability: Cal.Availability.FREE,
+        });
+    }
+    return dias.length;
+}
+
 export async function exportarCalendario(grupo, turno, cambios, nombreApp) {
     const hoy = new Date();
     const fin = new Date(hoy.getFullYear() + 1, 11, 31);
@@ -84,6 +147,13 @@ export default function JuntarLibres({ visible, onClose, grupo, turno, cambios, 
 
     function exportar() {
         if (exportando) return;
+        if (calendarioDirectoDisponible()) {
+            Alert.alert('📅 Pasar al calendario',
+                'Tus libres y vacaciones (de hoy a final del año que viene) se meterán en el calendario del móvil, en un calendario llamado «' + (nombreApp || 'Mis libres') + '».\n\n' +
+                'Si ya lo hiciste antes, se cambian por los nuevos: nunca salen repetidos. Vuelve a pulsarlo cuando cambies algún día.',
+                [{ text: 'Cancelar', style: 'cancel' }, { text: 'Continuar', onPress: () => hacerDirecto() }]);
+            return;
+        }
         Alert.alert('📅 Pasar al calendario',
             'Se va a abrir el menú de compartir del móvil:\n\n' +
             '1. Elige «Gestor de archivos» (o «Archivos») y guarda mis-libres.ics, por ejemplo en Descargas.\n' +
@@ -91,6 +161,22 @@ export default function JuntarLibres({ visible, onClose, grupo, turno, cambios, 
             '3. Elige tu calendario (Calendar) y pulsa «Añadir todos».\n\n' +
             'Si lo haces más de una vez, se pueden repetir los días en el calendario.',
             [{ text: 'Cancelar', style: 'cancel' }, { text: 'Continuar', onPress: () => hacerExportar() }]);
+    }
+
+    async function hacerDirecto() {
+        setExportando(true);
+        try {
+            const n = await meterEnCalendario(grupo, turno, cambios, nombreApp || 'Mis libres');
+            if (n < 0) {
+                Alert.alert('Falta el permiso', 'Para meter tus libres hace falta permitir el acceso al calendario. Puedes darlo en los ajustes del móvil.',
+                    [{ text: 'Ahora no', style: 'cancel' }, { text: 'Abrir ajustes', onPress: () => Linking.openSettings() }]);
+            } else if (n === 0) {
+                Alert.alert('Sin libres', 'No hay días libres que pasar.');
+            } else {
+                Alert.alert('✅ Hecho', n + ' días metidos en tu calendario, en «' + (nombreApp || 'Mis libres') + '».');
+            }
+        } catch (e) { Alert.alert('Error', 'No se ha podido pasar al calendario: ' + (e && e.message ? e.message : e)); }
+        setExportando(false);
     }
 
     async function hacerExportar() {
@@ -132,7 +218,7 @@ export default function JuntarLibres({ visible, onClose, grupo, turno, cambios, 
                         <Text style={[st.btnExpTexto, { color: theme.texto }]}>{exportando ? 'Preparando…' : '📅 Pasar mis libres al calendario del móvil'}</Text>
                     </TouchableOpacity>
                     <Text style={[st.nota, { color: theme.textoTenue }]}>
-                        Crea un archivo con tus libres y vacaciones (de hoy a final del año que viene). Lo guardas, lo abres y eliges tu calendario.
+                        {calendarioDirectoDisponible() ? 'Mete tus libres y vacaciones (de hoy a final del año que viene) en el calendario del móvil.' : 'Crea un archivo con tus libres y vacaciones (de hoy a final del año que viene). Lo guardas, lo abres y eliges tu calendario.'}
                     </Text>
                     <TouchableOpacity style={st.cerrar} onPress={onClose}>
                         <Text style={st.cerrarTexto}>Cerrar</Text>
