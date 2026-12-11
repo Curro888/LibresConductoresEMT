@@ -14,7 +14,7 @@
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-<script src="datos.js?v=37"></script>
+<script src="datos.js?v=38"></script>
 <style>
 /* Estilo igual que MadridEnRuta: limpio, blanco/negro, tarjetas de colores, azul como color principal */
 :root{--bg:#fff;--card:#F0F0F3;--text:#0f172a;--text2:#60646C;--bord:#E0E1E6;--pri:#2563eb;--pric:#dbeafe;
@@ -142,7 +142,17 @@ const SUBS=['A','B','C','D','E','F','G','H','I','J'];
 const SUB_RSN_N=['41','42','43','44','45','46','47','48','49','50'];
 const SUB_RSN=['1','2','3','4','5','6','7','8','9','A','B','C','D','E','F','G','H','I','J','K'];
 const SISTEMAS=[{id:'C',nombre:'Línea convencional',grupos:['1','2','3','4','5']},{id:'B',nombre:'Búhos',grupos:['B1','B2','B3','B4','B5']},{id:'R',nombre:'R.S.N',grupos:['RA','RB','RN']},{id:'D',nombre:'Grupo D',grupos:['D']}];
-const ANIOS=Object.keys(POR_ANIO).map(Number).sort();
+const ANIOS_OF=Object.keys(POR_ANIO).map(Number).sort();
+const ULTIMO_OF=Math.max(...ANIOS_OF);
+// Años futuros sin calendario oficial: se calculan (ciclo de 50 semanas). Se enseñan 5 años más.
+const ANIOS=ANIOS_OF.concat(Array.from({length:5},(_,i)=>ULTIMO_OF+1+i));
+function esCalculado(y){return y>ULTIMO_OF&&!POR_ANIO[y]}
+const _proyCache={};
+function proyectar(b,y){const D=864e5,C=350*D,ini=Date.UTC(ULTIMO_OF,0,1),fin=Date.UTC(ULTIMO_OF,11,31),S={},o={libres:[],subgrupo:[],lrj:[]};
+  for(const c in o){S[c]=new Set();(b[c]||[]).forEach((ds,m)=>(ds||[]).forEach(d=>S[c].add(Date.UTC(ULTIMO_OF,m,d))))}
+  for(let m=0;m<12;m++){for(const c in o)o[c][m]=[];const n=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+    for(let d=1;d<=n;d++){let f=Date.UTC(y,m,d);while(f>fin)f-=C;if(f<ini)f+=C;for(const c in o)if(S[c].has(f))o[c][m].push(d)}}
+  return o}
 const VACIO={libres:Array(12).fill([]),subgrupo:Array(12).fill([]),lrj:Array(12).fill([])};
 
 function sistemaDe(g){g=String(g||'');return g[0]==='R'?'R':g[0]==='B'?'B':g==='D'?'D':'C'}
@@ -153,7 +163,7 @@ function nombreGrupoSub(g,t){g=String(g||'');if(g==='RN')return 'R.S.N Nº'+(t||
 function etiquetaGrupo(g,t){g=String(g||'');const s=sistemaDe(g);return s==='B'?'Bú'+g.slice(1)+'·'+t:s==='R'?'RSN '+g.slice(1)+t:'G'+g+'·'+t}
 function detallePerfil(m){const p=[];if(!m)return'';if(m.pe)return 'Personal '+textoPersonal(m.pe);if(m.c)p.push('Correturnos');else{if(m.l)p.push('Línea '+m.l);if(m.cl)p.push('Corre. Línea '+(m.cl==='M'?'mañana':'tarde')+(m.tu?' '+m.tu:''));else if(m.tu)p.push('Turno '+m.tu)}if(m.e)p.push('Esc. '+m.e);return p.join(' · ')}
 function textoPerfil(m){if(!m)return'';const d=detallePerfil(m);return etiquetaGrupo(m.g,m.t)+(d?' · '+d:'')}
-function getLibres(y,g,t){const po=POR_ANIO[y];if(!po)return VACIO;const s=sistemaDe(g);const tb=po[s];if(!tb)return VACIO;t=String(t||'').toUpperCase();return tb[(s==='C'?String(g):String(g).slice(1))+t]||VACIO}
+function getLibres(y,g,t){if(esCalculado(y)){const k=y+'|'+g+'|'+t;if(!_proyCache[k]){const b=getLibres(ULTIMO_OF,g,t);_proyCache[k]=b===VACIO?VACIO:proyectar(b,y)}return _proyCache[k]}const po=POR_ANIO[y];if(!po)return VACIO;const s=sistemaDe(g);const tb=po[s];if(!tb)return VACIO;t=String(t||'').toUpperCase();return tb[(s==='C'?String(g):String(g).slice(1))+t]||VACIO}
 function anioInicial(){const h=new Date().getFullYear();if(ANIOS.includes(h))return h;const f=ANIOS.filter(a=>a>h);return f.length?Math.min(...f):Math.max(...ANIOS)}
 function esFestivo(y,m,d){const f=FESTIVOS[y]||[];const k=d+'/'+(m+1);return f.find(x=>x.fecha===k)||null}
 function claveDia(y,m,d){return y+'_'+m+'_'+d}
@@ -220,7 +230,7 @@ function mesHTML(y,m,g,t,cam,opt){
   return h+'</div></div>';
 }
 const LEYENDA='<div class="leyenda"><span><i style="background:var(--libre)"></i>Libre</span><span><i style="background:var(--sub)"></i>Libre subgrupo</span><span><i style="background:var(--lrj)"></i>Red. jornada</span><span><i style="background:#ef4444"></i>Festivo</span><span><i style="background:#dcfce7;border:1px solid #16a34a"></i>Vacaciones</span><span><i style="background:#fef08a;border:1px solid #eab308"></i>Trabajado</span></div>';
-function selectorAnio(){return '<div class="anio"><button data-anio="-1">‹</button><b>'+anio+'</b><button data-anio="1">›</button></div>'}
+function selectorAnio(){return '<div class="anio"><button data-anio="-1">‹</button><b>'+anio+'</b><button data-anio="1">›</button></div>'+(esCalculado(anio)?'<div style="color:#b45309;background:#fef3c7;border-radius:10px;padding:8px 10px;margin:6px 0 10px;font-size:13px;line-height:1.35;text-align:center">⚠ '+anio+' es un cálculo: EMT aún no ha publicado su calendario. Antes de pedir vacaciones, confírmalo. Los festivos de '+anio+' aún no están.</div>':'')}
 function avisoSinDatos(g,t){return getLibres(anio,g,t)===VACIO?'<div class="card small">Todavía no hay libres de '+anio+' para este grupo. Se añadirán cuando se publiquen.</div>':''}
 
 // ===== LOGIN =====

@@ -12,7 +12,7 @@ import { db } from '../config/firebase';
 import { ref, onValue, set, remove, update, push, get } from 'firebase/database';
 import { textoPerfil } from '../components/PerfilConductorForm';
 import { textoPersonal } from '../config/personales';
-import { nombreGrupoSub } from '../config/libresConductores';
+import { nombreGrupoSub, esAnioCalculado } from '../config/libresConductores';
 import { anioInicial, equipoBase, mesesArr, getDiasLibres, getDiasEspeciales, esFestivo, getGruposLibres, MAX_LIBRES_VAC, claveDia, leerDia, partesDia, claveDiaActual, esDiaLibre } from '../config/datos';
 import { useTheme } from '../context/ThemeContext';
 import { useNetworkStatus } from '../hooks/useNetworkStatus'; // añadido: aviso de sin conexión
@@ -1353,6 +1353,9 @@ export default function CalendarioScreen({ navigation, route }) {
                         <Text style={s.anioBtnTexto}>▶</Text>
                     </TouchableOpacity>
                 </View>
+                {esAnioCalculado(anio) && (
+                    <Text style={s.avisoCalculado}>⚠ {anio} es un cálculo: EMT aún no ha publicado su calendario. Antes de pedir vacaciones, confírmalo. Los festivos de {anio} aún no están.</Text>
+                )}
             </View>
             <FlatList
                 ref={scrollRef}
@@ -1391,6 +1394,7 @@ function getStyles(theme) {
         anioNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 10 },
         anioBtn: { backgroundColor: theme.isDark ? '#2e2a4a' : '#312e81', borderRadius: 8, paddingHorizontal: 16, paddingVertical: 6 },
         anioBtnTexto: { color: theme.headerTexto, fontSize: 16, fontWeight: '900' },
+        avisoCalculado: { color: '#fcd34d', fontSize: 12, textAlign: 'center', marginTop: 8, paddingHorizontal: 12, lineHeight: 17 },
         anioTexto: { color: '#ffffff', fontSize: 18, fontWeight: '900', marginHorizontal: 20 },
         mesCard: { backgroundColor: theme.card, margin: 12, borderRadius: 16, padding: 12, elevation: 2 },
         mesNombre: { fontSize: 16, fontWeight: '800', color: theme.texto, marginBottom: 8, textAlign: 'center' },

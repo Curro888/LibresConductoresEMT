@@ -452,7 +452,44 @@ export function etiquetaGrupo(grupo, sub) {
 
 // Devuelve { libres, subgrupo, lrj } (arrays de 12 meses) para un grupo y subgrupo.
 // Si el año o el subgrupo no existen devuelve todo vacío (no rompe el calendario).
+// ===== Años sin calendario oficial (2028 en adelante): cálculo =====
+// Todos los sistemas repiten cada 50 semanas (350 días). Cada día de un año futuro
+// libra igual que el día de 2027 que cae un número exacto de ciclos antes.
+// Comprobado con el cuadrante calculado de otra app para 2028 (año entero igual).
+export const ULTIMO_ANIO_OFICIAL = 2027;
+export function esAnioCalculado(year) { return year > ULTIMO_ANIO_OFICIAL && !POR_ANIO[year]; }
+const _cacheProy = {};
+function _proyectar(base, year) {
+    const dia = 864e5, ciclo = 350 * dia;
+    const ini = Date.UTC(ULTIMO_ANIO_OFICIAL, 0, 1), fin = Date.UTC(ULTIMO_ANIO_OFICIAL, 11, 31);
+    const sets = {};
+    for (const c of ['libres', 'subgrupo', 'lrj']) {
+        sets[c] = new Set();
+        (base[c] || []).forEach((ds, m) => (ds || []).forEach(d => sets[c].add(Date.UTC(ULTIMO_ANIO_OFICIAL, m, d))));
+    }
+    const out = { libres: [], subgrupo: [], lrj: [] };
+    for (let m = 0; m < 12; m++) {
+        for (const c in out) out[c][m] = [];
+        const n = new Date(Date.UTC(year, m + 1, 0)).getUTCDate();
+        for (let d = 1; d <= n; d++) {
+            let f = Date.UTC(year, m, d);
+            while (f > fin) f -= ciclo;
+            if (f < ini) f += ciclo;
+            for (const c in out) if (sets[c].has(f)) out[c][m].push(d);
+        }
+    }
+    return out;
+}
+
 export function getLibresConductor(year, grupo, subgrupo) {
+    if (esAnioCalculado(year)) {
+        const clave = year + '|' + grupo + '|' + subgrupo;
+        if (!_cacheProy[clave]) {
+            const base = getLibresConductor(ULTIMO_ANIO_OFICIAL, grupo, subgrupo);
+            _cacheProy[clave] = base === VACIO ? VACIO : _proyectar(base, year);
+        }
+        return _cacheProy[clave];
+    }
     const porSistema = POR_ANIO[year];
     if (!porSistema) return VACIO;
     const s = sistemaDe(grupo);
