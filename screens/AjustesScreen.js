@@ -452,6 +452,19 @@ export default function AjustesScreen({ navigation }) {
                     )
                 )}
 
+                {/* Teléfonos útiles (pulsar para llamar) */}
+                <View style={s.card}>
+                    <Text style={s.cardTitulo}>📞 Teléfonos</Text>
+                    <TouchableOpacity style={{ paddingVertical: 8 }} onPress={() => Linking.openURL('tel:900878331').catch(() => Alert.alert('Teléfono', '900 878 331'))}>
+                        <Text style={s.cardSub}>Atención al cliente (gratuito)</Text>
+                        <Text style={[s.cardTitulo, { fontSize: 17 }]}>📞 900 878 331</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={{ paddingVertical: 8 }} onPress={() => Linking.openURL('tel:914068810').catch(() => Alert.alert('Teléfono', '914 068 810'))}>
+                        <Text style={s.cardSub}>Atención al cliente</Text>
+                        <Text style={[s.cardTitulo, { fontSize: 17 }]}>📞 914 068 810</Text>
+                    </TouchableOpacity>
+                </View>
+
                 {/* Contactar con el creador (solo correo) */}
                 <TouchableOpacity style={s.card} onPress={() => Linking.openURL('mailto:currocalar888@gmail.com?subject=Libres%20Conductores').catch(() => Alert.alert('Contactar', 'Escribe a currocalar888@gmail.com'))}>
                     <View style={s.filaSwitch}>
