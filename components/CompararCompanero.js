@@ -4,7 +4,7 @@
 // - Le puedes cubrir: tú libras y él/ella trabaja
 // Privacidad: del compañero solo se usa su calendario base, sus vacaciones
 // y los cambios hechos contigo (igual que lo que ves en su calendario).
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { View, Text, Modal, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { getDiasLibres, leerDia, mesesArr } from '../config/datos';
 
@@ -58,7 +58,9 @@ export function calcularComparacion(yo, el, cambiosTodos, miID) {
     return res;
 }
 
-function Bloque({ titulo, explicacion, color, dias, theme }) {
+const claveSel = (x) => x ? x.y + '-' + x.m + '-' + x.d : '';
+
+function Bloque({ titulo, explicacion, color, dias, theme, onPick, elegido }) {
     // Agrupar por mes
     const porMes = [];
     dias.forEach(x => {
@@ -76,11 +78,17 @@ function Bloque({ titulo, explicacion, color, dias, theme }) {
                 <View key={g.k} style={st.mes}>
                     <Text style={[st.mesNombre, { color: theme.texto }]}>{g.nombre}</Text>
                     <View style={st.chips}>
-                        {g.dias.map(x => (
-                            <View key={x.d} style={[st.chip, { backgroundColor: color + '22', borderColor: color }]}>
-                                <Text style={[st.chipTexto, { color: theme.texto }]}>{DIAS_CORTOS[x.ds]} {x.d}</Text>
-                            </View>
-                        ))}
+                        {g.dias.map(x => {
+                            const on = elegido && claveSel(elegido) === claveSel(x);
+                            const chip = (
+                                <View style={[st.chip, { backgroundColor: on ? color : color + '22', borderColor: color }]}>
+                                    <Text style={[st.chipTexto, { color: on ? '#ffffff' : theme.texto }]}>{DIAS_CORTOS[x.ds]} {x.d}</Text>
+                                </View>
+                            );
+                            return onPick
+                                ? <TouchableOpacity key={x.d} onPress={() => onPick(x)}>{chip}</TouchableOpacity>
+                                : <View key={x.d}>{chip}</View>;
+                        })}
                     </View>
                 </View>
             ))}
@@ -88,12 +96,29 @@ function Bloque({ titulo, explicacion, color, dias, theme }) {
     );
 }
 
-export default function CompararCompanero({ visible, onClose, yo, el, cambiosTodos, miID, theme }) {
+export default function CompararCompanero({ visible, onClose, yo, el, cambiosTodos, miID, theme, onProponerCambio }) {
     const r = useMemo(
         () => (visible ? calcularComparacion(yo, el, cambiosTodos || {}, miID) : null),
         [visible, yo, el, cambiosTodos, miID]
     );
     const nombre = el && el.n ? el.n.split(' ')[0] : 'tu compañero';
+    // Atajo para proponer un cambio: un día naranja (A: le das tu libre) + un día azul (B: te da su libre)
+    const [selA, setSelA] = useState(null);
+    const [selB, setSelB] = useState(null);
+    useEffect(() => { if (!visible) { setSelA(null); setSelB(null); } }, [visible]);
+    function elegir(tipo, x) {
+        const actual = tipo === 'A' ? selA : selB;
+        // Volver a tocar el mismo día lo desmarca
+        if (actual && claveSel(actual) === claveSel(x)) { tipo === 'A' ? setSelA(null) : setSelB(null); return; }
+        const a = tipo === 'A' ? x : selA;
+        const b = tipo === 'B' ? x : selB;
+        if (a && b) { setSelA(null); setSelB(null); onProponerCambio(a, b); return; }
+        tipo === 'A' ? setSelA(x) : setSelB(x);
+    }
+    const guia = !onProponerCambio ? null
+        : selA ? `Ahora toca un día azul: el que ${nombre} te da a cambio.`
+        : selB ? `Ahora toca un día naranja: el que tú le das a cambio.`
+        : `Para proponer un cambio, toca un día azul y uno naranja.`;
     return (
         <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
             <View style={st.fondo}>
@@ -106,12 +131,15 @@ export default function CompararCompanero({ visible, onClose, yo, el, cambiosTod
                         </Text>
                     ) : (
                         <ScrollView style={{ maxHeight: '78%' }}>
+                            {guia && <Text style={[st.guia, { color: theme.texto }]}>🔄 {guia}</Text>}
                             <Bloque theme={theme} color="#16a34a" titulo={'🟢 Libráis los dos'}
                                 explicacion="Días libres en común." dias={r ? r.ambos : []} />
                             <Bloque theme={theme} color="#2563eb" titulo={'🙋 ' + nombre + ' te puede cubrir'}
-                                explicacion={'Tú trabajas y ' + nombre + ' libra: días para pedirle un cambio.'} dias={r ? r.teCubre : []} />
+                                explicacion={'Tú trabajas y ' + nombre + ' libra: días para pedirle un cambio.'} dias={r ? r.teCubre : []}
+                                onPick={onProponerCambio ? (x) => elegir('B', x) : null} elegido={selB} />
                             <Bloque theme={theme} color="#ea580c" titulo={'↩️ Tú le puedes cubrir'}
-                                explicacion={'Tú libras y ' + nombre + ' trabaja: días que le puedes ofrecer.'} dias={r ? r.leCubres : []} />
+                                explicacion={'Tú libras y ' + nombre + ' trabaja: días que le puedes ofrecer.'} dias={r ? r.leCubres : []}
+                                onPick={onProponerCambio ? (x) => elegir('A', x) : null} elegido={selA} />
                             <Text style={[st.nota, { color: theme.textoTenue }]}>
                                 De {nombre} solo se tienen en cuenta su turno, sus vacaciones y los cambios que tenga contigo.
                             </Text>
@@ -141,6 +169,7 @@ const st = StyleSheet.create({
     chip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
     chipTexto: { fontSize: 12, fontWeight: '600' },
     nota: { fontSize: 11, textAlign: 'center', marginTop: 4, marginBottom: 8 },
+    guia: { fontSize: 13, fontWeight: '700', textAlign: 'center', marginBottom: 10 },
     cerrar: { backgroundColor: '#7c3aed', borderRadius: 12, padding: 12, marginTop: 10, alignItems: 'center' },
     cerrarTexto: { color: '#fff', fontWeight: '800', fontSize: 15 },
 });

@@ -114,12 +114,15 @@ export default function CalendarioCompaneroScreen({ route, navigation }) {
             abrirPanel(d, mIdx);
             return;
         }
-
         const { diaA, mIdxA, miID, miNom } = modoCambio;
+        pedirCambio(diaA, mIdxA, d, mIdx, anio, miID, miNom);
+    }
+
+    // Confirma y envía la solicitud de cambio (la usan el modo cambio y "Comparar conmigo")
+    function pedirCambio(diaA, mIdxA, d, mIdx, anioC, miID, miNom) {
         const compNom = persona.n.split(' ')[0];
         const f1 = `${diaA}/${mIdxA + 1}`;
         const f2 = `${d}/${mIdx + 1}`;
-
         Alert.alert(
             '🤝 Confirmar cambio',
             `Tú trabajas el ${f1} y libras el ${f2}\n${compNom} libra el ${f1} y trabaja el ${f2}\n\n¿Enviar solicitud?`,
@@ -131,7 +134,7 @@ export default function CalendarioCompaneroScreen({ route, navigation }) {
                         de: miID,
                         para: uid,
                         d1: diaA, m1: mIdxA,
-                        d2: d, m2: mIdx, anio,
+                        d2: d, m2: mIdx, anio: anioC,
                         f1, f2,
                         miNom,
                         compNom,
@@ -146,6 +149,21 @@ export default function CalendarioCompaneroScreen({ route, navigation }) {
                 }}
             ]
         );
+    }
+
+    // Desde "Comparar conmigo": A = día que tú le das (libras y él trabaja), B = día que él te da
+    async function proponerDesdeComparar(A, B) {
+        if (A.y !== B.y) {
+            Alert.alert('⚠️ Distinto año', 'Los dos días del cambio tienen que ser del mismo año.');
+            return;
+        }
+        let miNom = '';
+        try {
+            const raw = await AsyncStorage.getItem('sesion2026');
+            if (raw) miNom = String(JSON.parse(raw).miNombreCompleto || '').split(' ')[0];
+        } catch (e) { }
+        setVerComparar(false);
+        pedirCambio(A.d, A.m, B.d, B.m, A.y, miIDVisor, miNom);
     }
 
     function renderMes(mIdx) {
@@ -302,6 +320,7 @@ export default function CalendarioCompaneroScreen({ route, navigation }) {
                 cambiosTodos={cambiosTodos}
                 miID={miIDVisor}
                 theme={theme}
+                onProponerCambio={proponerDesdeComparar}
             />
         </View>
     );
