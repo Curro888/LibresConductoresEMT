@@ -1354,7 +1354,7 @@ export default function CalendarioScreen({ navigation, route }) {
                     </TouchableOpacity>
                 </View>
                 {esAnioCalculado(anio) && (
-                    <Text style={s.avisoCalculado}>⚠ {anio} es un cálculo: EMT aún no ha publicado su calendario. Antes de pedir vacaciones, confírmalo. Los festivos de {anio} aún no están.</Text>
+                    <Text style={s.avisoCalculado}>⚠ {anio} es un cálculo: EMT aún no ha publicado su calendario. Antes de pedir vacaciones, confírmalo. Solo salen los festivos nacionales de fecha fija; Semana Santa y los de Madrid aún no.</Text>
                 )}
             </View>
             <FlatList

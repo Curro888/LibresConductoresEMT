@@ -73,6 +73,22 @@ export const FESTIVOS_2026 = FESTIVOS[2026];
 // Los festivos 2027 de conductores salen del PDF oficial (único origen: libresConductores.js).
 FESTIVOS[2027] = FESTIVOS_CONDUCTORES[2027];
 
+// Años sin calendario oficial (2028 en adelante): solo los festivos nacionales de fecha fija.
+// Semana Santa y los de la Comunidad / locales se añadirán cuando se publiquen.
+const FESTIVOS_FIJOS = [
+    { fecha: '1/1',   nombre: 'Año Nuevo' },
+    { fecha: '6/1',   nombre: 'Epifanía del Señor' },
+    { fecha: '1/5',   nombre: 'Fiesta del Trabajo' },
+    { fecha: '15/8',  nombre: 'Asunción de la Virgen' },
+    { fecha: '12/10', nombre: 'Fiesta Nacional de España' },
+    { fecha: '1/11',  nombre: 'Todos los Santos' },
+    { fecha: '6/12',  nombre: 'Día de la Constitución' },
+    { fecha: '8/12',  nombre: 'Inmaculada Concepción' },
+    { fecha: '25/12', nombre: 'Navidad' },
+];
+for (let y = 2028; y <= 2040; y++) if (!FESTIVOS[y]) FESTIVOS[y] = FESTIVOS_FIJOS;
+
+
 export const MAX_LIBRES_VAC = 8;
 
 // ===== CÁLCULO DINÁMICO DE DÍAS LIBRES =====
