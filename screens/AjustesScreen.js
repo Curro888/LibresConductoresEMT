@@ -452,6 +452,17 @@ export default function AjustesScreen({ navigation }) {
                     )
                 )}
 
+                {/* Abrir los ajustes de la app en el móvil (permisos) */}
+                <TouchableOpacity style={s.card} onPress={() => Linking.openSettings().catch(() => Alert.alert('Permisos', 'Abre Ajustes del móvil > Aplicaciones y busca esta app.'))}>
+                    <View style={s.filaSwitch}>
+                        <View style={{ flex: 1 }}>
+                            <Text style={s.cardTitulo}>⚙️ Permisos del móvil</Text>
+                            <Text style={s.cardSub}>Activa las notificaciones y quita la restricción de batería para que te lleguen todos los avisos</Text>
+                        </View>
+                        <Text style={s.flecha}>▶</Text>
+                    </View>
+                </TouchableOpacity>
+
                 {/* Teléfonos útiles (pulsar para llamar) */}
                 <View style={s.card}>
                     <Text style={s.cardTitulo}>📞 Teléfonos</Text>
