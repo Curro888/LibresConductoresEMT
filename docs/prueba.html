@@ -517,6 +517,7 @@ function vCal(){
   let {g,t}=misDatos(),cam=cambios,pc=SEL&&SEL.tipo==='comp'?miembros.find(x=>x.id===SEL.comp):null;
   if(pc){g=pc.g;t=pc.t;cam=cambiosTodos[pc.id]||{}}
   let h=bannerSel()+(pc?'<div class="card small">📅 Calendario de <b>'+esc(pc.n)+'</b> · '+esc(textoPerfil(pc))+'</div>':'')+selectorAnio()+LEYENDA+avisoSinDatos(g,t);
+  if(!pc)h+='<button class="btn" style="margin:0 0 10px" onclick="juntarLibres()">🌉 Juntar libres · 📅 Pasar al calendario</button>';
   for(let m=0;m<12;m++)h+=mesHTML(anio,m,g,t,cam,{click:1});
   const primera=!$('main').dataset.sc;
   $('main').innerHTML=h;
@@ -902,6 +903,57 @@ function compararConmigo(id){
   h+='<div class="small" style="text-align:center;margin:6px 0">De '+nom+' solo se tienen en cuenta su turno, sus vacaciones y los cambios que tenga contigo.</div>';
   h+='<button class="btn" onclick="verCompanero('+JSON.stringify(id).replace(/"/g,'&quot;')+')">← Volver a su calendario</button><button class="btn" onclick="cerrarModal()">Cerrar</button>';
   modal(h);
+}
+
+// ===== Juntar libres (próximos 6 meses) + pasar mis libres al calendario del móvil =====
+function buscarPuentesWeb(){
+  const {g,t}=misDatos(),hoy=new Date(),dias=[],res=[];
+  for(let i=0;i<193;i++){const f=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()+1+i);
+    dias.push({f:f,libre:esLibreFinal(f.getFullYear(),g,t,f.getMonth(),f.getDate(),cambios),cambio:leerDia(cambios,f.getFullYear(),f.getMonth(),f.getDate())})}
+  let i=0;
+  while(i<183){
+    if(dias[i].libre||i===0||!dias[i-1].libre){i++;continue}
+    let j=i;while(j<dias.length&&!dias[j].libre)j++;
+    const n=j-i;
+    if(n>=1&&n<=5&&j<dias.length){const hu=dias.slice(i,j);
+      if(!hu.some(x=>x.cambio)){let a=i-1;while(a>0&&dias[a-1].libre)a--;let b=j;while(b+1<dias.length&&dias[b+1].libre)b++;
+        res.push({pedir:hu.map(x=>x.f),desde:dias[a].f,hasta:dias[b].f,total:b-a+1})}}
+    i=j;
+  }
+  return res;
+}
+function juntarLibres(){
+  const DS=['dom','lun','mar','mié','jue','vie','sáb'],fm=f=>DS[f.getDay()]+' '+f.getDate()+' '+MESES[f.getMonth()].slice(0,3).toLowerCase();
+  const P=buscarPuentesWeb();window._puentes=P;
+  let h='<h2>🌉 Juntar libres</h2><div class="small" style="margin-bottom:10px">Días que te conviene pedir en los próximos 6 meses para juntar varios libres seguidos.</div>';
+  if(!P.length)h+='<div class="small" style="text-align:center;margin:14px 0"><i>No hay huecos de trabajo cortos que juntar en los próximos 6 meses.</i></div>';
+  P.forEach((x,k)=>{const n=x.pedir.length;
+    h+='<div class="card" style="display:flex;align-items:center;gap:8px"><div style="flex:1"><b>Pide '+n+' '+(n===1?'día':'días')+': '+(n===1?fm(x.pedir[0]):fm(x.pedir[0])+' – '+fm(x.pedir[n-1]))+'</b><div style="color:#16a34a;font-weight:700;font-size:13px">→ '+x.total+' días libres seguidos ('+fm(x.desde)+' – '+fm(x.hasta)+')</div></div><button class="btn" style="width:auto;margin:0;background:#c2410c;padding:8px 10px" onclick="solicitarPuente('+k+')">🕓 Solicitar</button></div>'});
+  h+='<button class="btn" onclick="exportarIcs()">📅 Pasar mis libres al calendario del móvil</button><div class="small" style="text-align:center;margin:4px 0 8px">Descarga un archivo con tus libres y vacaciones (de hoy a final del año que viene) para abrirlo con tu calendario.</div>';
+  h+='<button class="btn" onclick="cerrarModal()">Cerrar</button>';
+  modal(h);
+}
+function solicitarPuente(k){
+  const x=(window._puentes||[])[k];if(!x)return;const a=x.pedir[0],b=x.pedir[x.pedir.length-1];
+  if(a.getFullYear()!==anio){anio=a.getFullYear();render()}
+  vacModal(a.getFullYear(),a.getMonth(),a.getDate(),true);
+  const iso=f=>f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0')+'-'+String(f.getDate()).padStart(2,'0');
+  if($('vf'))$('vf').value=iso(b);
+}
+function exportarIcs(){
+  const {g,t}=misDatos(),p=n=>String(n).padStart(2,'0'),fi=f=>f.getFullYear()+p(f.getMonth()+1)+p(f.getDate());
+  const hoy=new Date(),fin=new Date(hoy.getFullYear()+1,11,31),ah=new Date();
+  const st=ah.getUTCFullYear()+p(ah.getUTCMonth()+1)+p(ah.getUTCDate())+'T'+p(ah.getUTCHours())+p(ah.getUTCMinutes())+'00Z';
+  const nombre=document.title||'Mis libres';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Curro888//'+nombre+'//ES','CALSCALE:GREGORIAN','X-WR-CALNAME:'+nombre];let n=0;
+  for(let f=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate());f<=fin;f.setDate(f.getDate()+1)){
+    if(!esLibreFinal(f.getFullYear(),g,t,f.getMonth(),f.getDate(),cambios))continue;
+    const s=new Date(f.getFullYear(),f.getMonth(),f.getDate()+1),c=leerDia(cambios,f.getFullYear(),f.getMonth(),f.getDate());
+    L.push('BEGIN:VEVENT','UID:libre-'+fi(f)+'@curro888','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+fi(f),'DTEND;VALUE=DATE:'+fi(s),'SUMMARY:'+(c&&c.clase==='b-vac'?'Vacaciones':'Libre'),'TRANSP:TRANSPARENT','END:VEVENT');n++}
+  L.push('END:VCALENDAR');
+  if(!n){alert('No hay días libres que exportar.');return}
+  const url=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'})),a=document.createElement('a');
+  a.href=url;a.download='mis-libres.ics';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},1500);
 }
 
 // --- Grupos de libres ---

@@ -15,6 +15,7 @@ import { textoPersonal } from '../config/personales';
 import { nombreGrupoSub, esAnioCalculado } from '../config/libresConductores';
 import { anioInicial, equipoBase, mesesArr, getDiasLibres, getDiasEspeciales, esFestivo, getGruposLibres, MAX_LIBRES_VAC, claveDia, leerDia, partesDia, claveDiaActual, esDiaLibre } from '../config/datos';
 import { useTheme } from '../context/ThemeContext';
+import JuntarLibres from '../components/JuntarLibres';
 import { useNetworkStatus } from '../hooks/useNetworkStatus'; // añadido: aviso de sin conexión
 import { enviarPushA, programarRecordatorioSolicitudes, programarAvisoSolicitudLibre, cancelarAvisoSolicitudLibre } from '../services/notifications';
 
@@ -73,6 +74,7 @@ export default function CalendarioScreen({ navigation, route }) {
     const [modalNota, setModalNota] = useState(null); // {d, mIdx, texto}
     const [modalGenerarManual, setModalGenerarManual] = useState(null); // {d, mIdx, texto}
     const [modalVacaciones, setModalVacaciones] = useState(null); // {diaIni, mIdxIni, diaFin, mIdxFin}
+    const [verJuntar, setVerJuntar] = useState(false);
     const [modoGenerado, setModoGenerado] = useState(null);
     const [equipoActual, setEquipoActual] = useState(equipoBase);
     const [equipoListo, setEquipoListo] = useState(false);
@@ -1353,6 +1355,9 @@ export default function CalendarioScreen({ navigation, route }) {
                         <Text style={s.anioBtnTexto}>▶</Text>
                     </TouchableOpacity>
                 </View>
+                <TouchableOpacity style={s.btnJuntar} onPress={() => setVerJuntar(true)}>
+                    <Text style={s.btnJuntarTexto}>🌉 Juntar libres · 📅 Pasar al calendario</Text>
+                </TouchableOpacity>
                 {esAnioCalculado(anio) && (
                     <Text style={s.avisoCalculado}>⚠ {anio} es un cálculo: EMT aún no ha publicado su calendario. Antes de pedir vacaciones, confírmalo. Solo salen los festivos nacionales de fecha fija; Semana Santa y los de Madrid aún no.</Text>
                 )}
@@ -1379,6 +1384,20 @@ export default function CalendarioScreen({ navigation, route }) {
             {renderModalNota()}
             {renderModalGenerarManual()}
             {renderModalVacaciones()}
+            <JuntarLibres
+                visible={verJuntar}
+                onClose={() => setVerJuntar(false)}
+                grupo={grupo}
+                turno={turno}
+                cambios={cambios}
+                theme={theme}
+                nombreApp="Libres Conductores"
+                onSolicitar={(ini, fin) => {
+                    setVerJuntar(false);
+                    if (ini.getFullYear() !== anio) setAnio(ini.getFullYear());
+                    setModalVacaciones({ diaIni: ini.getDate(), mIdxIni: ini.getMonth(), diaFin: fin.getDate(), mIdxFin: fin.getMonth(), modo: 'solicitud' });
+                }}
+            />
         </View>
     );
 }
@@ -1394,6 +1413,8 @@ function getStyles(theme) {
         anioNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 10 },
         anioBtn: { backgroundColor: theme.isDark ? '#2e2a4a' : '#312e81', borderRadius: 8, paddingHorizontal: 16, paddingVertical: 6 },
         anioBtnTexto: { color: theme.headerTexto, fontSize: 16, fontWeight: '900' },
+        btnJuntar: { alignSelf: 'center', backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 7, marginTop: 10 },
+        btnJuntarTexto: { color: '#ffffff', fontWeight: '800', fontSize: 13 },
         avisoCalculado: { color: '#fcd34d', fontSize: 12, textAlign: 'center', marginTop: 8, paddingHorizontal: 12, lineHeight: 17 },
         anioTexto: { color: '#ffffff', fontSize: 18, fontWeight: '900', marginHorizontal: 20 },
         mesCard: { backgroundColor: theme.card, margin: 12, borderRadius: 16, padding: 12, elevation: 2 },
