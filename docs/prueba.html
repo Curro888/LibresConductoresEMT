@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Libres Conductores">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2563eb">
+<title>Libres Conductores</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="datos.js?v=39"></script>
+<style>
+/* Estilo igual que MadridEnRuta: limpio, blanco/negro, tarjetas de colores, azul como color principal */
+:root{--bg:#fff;--card:#F0F0F3;--text:#0f172a;--text2:#60646C;--bord:#E0E1E6;--pri:#2563eb;--pric:#dbeafe;
+--libre:#fecaca;--libret:#991b1b;--trab:#e8eaee;--trabt:#334155;--sub:#bfdbfe;--subt:#1e3a8a;--lrj:#a7f3d0;--lrjt:#065f46;--inp:#fff}
+body.dark{--bg:#000;--card:#212225;--text:#fff;--text2:#B0B4BA;--bord:#2E3135;--pri:#60a5fa;--pric:#1e3a5f;
+--libre:#4a2828;--libret:#fca5a5;--trab:#2E3135;--trabt:#B0B4BA;--sub:#1e3a8a;--subt:#bfdbfe;--lrj:#14532d;--lrjt:#a7f3d0;--inp:#212225}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;overflow:hidden}
+.hide{display:none!important}
+header{padding:calc(env(safe-area-inset-top) + 12px) 20px 6px;flex:none}
+header>div{max-width:560px;margin:0 auto}
+header h1{margin:0;font-size:28px;font-weight:800;color:var(--text)}
+header p{margin:2px 0 0;font-size:14px;color:var(--text2)}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 16px 24px}
+main>*{max-width:560px;margin-left:auto;margin-right:auto}
+nav{display:flex;background:var(--card);border-top:1px solid var(--bord);padding-bottom:env(safe-area-inset-bottom);flex:none}
+nav button{flex:1;border:0;background:none;padding:9px 0 7px;font-size:11px;font-weight:700;color:var(--text2)}
+nav button span{display:block;font-size:20px}
+nav button.on{color:var(--pri)}
+.sec{font-size:12px;font-weight:800;letter-spacing:1px;color:var(--text2);margin:16px auto 8px;padding:0 4px;text-transform:uppercase}
+.tile{display:flex;flex-direction:column;justify-content:space-between;width:100%;min-height:94px;border:0;border-radius:18px;padding:12px;margin-bottom:10px;color:#fff;text-align:left;box-shadow:0 3px 6px rgba(0,0,0,.2);font-family:inherit}
+.tile:active{opacity:.85;transform:scale(.98)}
+.tile .circ{width:34px;height:34px;border-radius:17px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:8px}
+.tile b{font-size:17px;display:block}.tile small{font-size:12px;opacity:.85}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px}
+.btn{display:block;width:100%;border:2px solid var(--pri);background:transparent;color:var(--pri);border-radius:14px;padding:13px;font-size:15px;font-weight:800;margin-top:8px;font-family:inherit}
+.btn.fill{background:var(--pri);color:#fff}
+.btn.red{border-color:#dc2626;color:#dc2626}
+.btn small{display:block;font-weight:500;font-size:12px;opacity:.8}
+label{display:block;font-size:13px;font-weight:700;color:var(--text2);margin:12px 0 6px}
+input[type=text],input[type=password],input[type=tel]{width:100%;border:2px solid var(--bord);border-radius:14px;padding:12px;font-size:16px;background:var(--inp);color:var(--text);font-family:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-width:40px;height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--bord);background:var(--card);color:var(--text2);font-weight:700;font-size:13px;font-family:inherit}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.mes{background:var(--card);border-radius:18px;padding:10px;margin-bottom:10px}
+.mes h3{margin:0 0 6px;text-align:center;font-size:15px;color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.dl{text-align:center;font-size:11px;font-weight:800;color:var(--text2)}
+.c{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:9px;font-size:13px;font-weight:600;position:relative;border:2px solid transparent}
+.c.libre{background:var(--libre);color:var(--libret)}.c.trab{background:var(--trab);color:var(--trabt)}
+.c.sub{background:var(--sub);color:var(--subt)}.c.lrj{background:var(--lrj);color:var(--lrjt)}
+.c.fest{background:#ef4444;color:#000}.c.fest.libre,.c.fest.sub,.c.fest.lrj{color:#fff}
+.c.vac{background:#dcfce7;color:#166534;border-color:#16a34a}.c.sol{background:#ffedd5;color:#9a3412;border-color:#f97316}.c.inter{background:#fef08a;color:#713f12;border-color:#eab308}
+.c.cl{background:#fecaca;color:#991b1b;border-color:#ef4444}.c.pend{background:#f3e8ff;color:#6b21a8;border-color:#9333ea}
+.c.gen{background:#fdf2f8;color:#be185d;border-color:#f472b6}.c.l26{background:#fefce8;color:#b45309;border-color:#f59e0b}
+.c.hoy{font-weight:900;outline:2px solid var(--pri)}
+.c.nota::after{content:'';position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:2px;background:#0891b2}
+nav button{font-size:10px}
+.anio{display:flex;align-items:center;justify-content:center;gap:16px;margin:6px auto 10px}
+.anio button{width:40px;height:40px;border-radius:20px;border:0;background:var(--pric);color:var(--pri);font-size:18px;font-weight:900}
+.anio b{font-size:18px}
+.avatar{border-radius:50%;object-fit:cover;flex:none;display:block}
+.avatar.ph{display:flex;align-items:center;justify-content:center;background:var(--pric);color:var(--pri);font-weight:800}
+.fila{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:18px;padding:12px;margin-bottom:8px}
+.fila.yo{outline:2px solid var(--pri)}
+.ico{width:40px;height:40px;border-radius:20px;background:var(--pric);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.ico.libre{background:var(--libre)}
+.fila .t{flex:1;min-width:0}.fila .t b{font-size:14px}.fila .t div{font-size:12px;color:var(--text2);margin-top:2px}
+.c{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pnov{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+#pnov.on{opacity:1;pointer-events:auto}
+#pnl{position:fixed;top:0;bottom:0;right:0;width:min(330px,84vw);background:var(--bg);color:var(--text);z-index:41;transform:translateX(105%);transition:transform .22s ease;box-shadow:-4px 0 16px rgba(0,0,0,.3);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px);touch-action:pan-y}
+#pnl.on{transform:translateX(0)}
+#pnl .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#pnl .ph b{font-size:18px}#pnl .ph button{border:0;background:var(--card);color:var(--text);width:34px;height:34px;border-radius:17px;font-size:16px}
+#pnl .pb{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#pnl .ps{font-size:12px;font-weight:800;letter-spacing:1px;margin:14px 0 6px}
+#pnl .pf{padding:8px 10px;background:var(--card);border-radius:12px;margin-bottom:6px}#pnl .pf small{display:block;color:var(--text2);font-size:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.modal>div{background:var(--bg);width:100%;max-width:560px;max-height:88%;overflow-y:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)}
+.modal h2{margin:0 0 4px;font-size:20px}
+.pill{display:inline-block;padding:4px 10px;border-radius:10px;font-size:12px;font-weight:700;background:var(--pric);color:var(--pri);margin:2px 4px 2px 0}
+.small{font-size:12px;color:var(--text2)}
+.leyenda{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--text2);margin-bottom:10px;justify-content:center}
+.leyenda i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+#spin{text-align:center;padding:40px;color:var(--text2)}
+.tb{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px}
+.tb th{font-size:11px;color:var(--text2);text-transform:uppercase;padding:6px 2px;text-align:center;font-weight:700}
+.tb td{padding:8px 2px;text-align:center;border-top:1px solid var(--bord)}
+.tb th:first-child,.tb td:first-child{text-align:left;padding-left:8px;font-weight:700}
+.tb tr.tot td{font-weight:800;border-top:2px solid var(--text2)}
+.tb td.bd{text-align:left;padding:0 8px 8px;border-top:0;font-size:12px}
+.st3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.st2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
+.stc{border-radius:14px;padding:12px 4px;text-align:center}
+.stc b{display:block;font-size:24px;line-height:1.1}
+.stc small{display:block;font-size:10px;letter-spacing:.05em;margin-top:4px;color:var(--text2);font-weight:700}
+.bdg{display:inline-block;border-radius:8px;padding:1px 6px;margin-right:4px;font-weight:700;background:rgba(124,58,237,.15)}
+</style>
+</head>
+<body>
+<header><div><h1>Libres Conductores</h1><p id="hsub">EMT</p></div></header>
+<main id="main"><div id="spin">Cargando…</div></main>
+<nav id="nav" class="hide">
+<button data-t="cal" class="on"><span>📅</span>Calendario</button>
+<button data-t="comp"><span>👥</span>Compañeros</button>
+<button data-t="hist"><span>📋</span>Historial</button>
+<button data-t="gru"><span>🗓️</span>Grupos</button>
+<button data-t="aj"><span>⚙️</span>Ajustes</button>
+</nav>
+<div id="modal" class="modal hide"><div id="modalc"></div></div>
+
+<script>
+// ===== FIREBASE (proyecto libresconductoresemt) =====
+firebase.initializeApp({
+  apiKey:"AIzaSyCy-Bple2Z3pEFz5jRd1m_f6l0mXIHzWbM",
+  authDomain:"libresconductoresemt.firebaseapp.com",
+  databaseURL:"https://libresconductoresemt-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:"libresconductoresemt",
+  storageBucket:"libresconductoresemt.firebasestorage.app",
+  messagingSenderId:"97914022948",
+  appId:"1:97914022948:web:9e222cb5b39bdc17a53cb1"
+});
+const db=firebase.database();
+const authP=firebase.auth().signInAnonymously().catch(e=>{console.error(e)});
+
+// ===== UTILIDADES =====
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const DSEM=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const SUBS=['A','B','C','D','E','F','G','H','I','J'];
+const SUB_RSN_N=['41','42','43','44','45','46','47','48','49','50'];
+const SUB_RSN=['1','2','3','4','5','6','7','8','9','A','B','C','D','E','F','G','H','I','J','K'];
+const SISTEMAS=[{id:'C',nombre:'Línea convencional',grupos:['1','2','3','4','5']},{id:'B',nombre:'Búhos',grupos:['B1','B2','B3','B4','B5']},{id:'R',nombre:'R.S.N',grupos:['RA','RB','RN']},{id:'D',nombre:'Grupo D',grupos:['D']}];
+const ANIOS_OF=Object.keys(POR_ANIO).map(Number).sort();
+const ULTIMO_OF=Math.max(...ANIOS_OF);
+// Años futuros sin calendario oficial: se calculan (ciclo de 50 semanas). Se enseñan 5 años más.
+const ANIOS=ANIOS_OF.concat(Array.from({length:5},(_,i)=>ULTIMO_OF+1+i));
+function esCalculado(y){return y>ULTIMO_OF&&!POR_ANIO[y]}
+const _proyCache={};
+function proyectar(b,y){const D=864e5,C=350*D,ini=Date.UTC(ULTIMO_OF,0,1),fin=Date.UTC(ULTIMO_OF,11,31),S={},o={libres:[],subgrupo:[],lrj:[]};
+  for(const c in o){S[c]=new Set();(b[c]||[]).forEach((ds,m)=>(ds||[]).forEach(d=>S[c].add(Date.UTC(ULTIMO_OF,m,d))))}
+  for(let m=0;m<12;m++){for(const c in o)o[c][m]=[];const n=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+    for(let d=1;d<=n;d++){let f=Date.UTC(y,m,d);while(f>fin)f-=C;if(f<ini)f+=C;for(const c in o)if(S[c].has(f))o[c][m].push(d)}}
+  return o}
+const VACIO={libres:Array(12).fill([]),subgrupo:Array(12).fill([]),lrj:Array(12).fill([])};
+
+function sistemaDe(g){g=String(g||'');return g[0]==='R'?'R':g[0]==='B'?'B':g==='D'?'D':'C'}
+const SUB_D=Array.from({length:50},(_,i)=>String(i+1));
+function subgruposDe(g){return String(g)==='D'?SUB_D:String(g)==='RN'?SUB_RSN_N:sistemaDe(g)==='R'?SUB_RSN:SUBS}
+function nombreGrupo(g){g=String(g||'');const s=sistemaDe(g);if(g==='RN')return 'R.S.N Nº41-50';return s==='B'?'Búhos '+g.slice(1):s==='R'?'R.S.N '+g.slice(1):'Grupo '+g}
+function nombreGrupoSub(g,t){g=String(g||'');if(g==='RN')return 'R.S.N Nº'+(t||'');return sistemaDe(g)==='R'?'R.S.N '+g.slice(1)+(t||''):nombreGrupo(g)+(t?' · '+t:'')}
+function etiquetaGrupo(g,t){g=String(g||'');const s=sistemaDe(g);return s==='B'?'Bú'+g.slice(1)+'·'+t:s==='R'?'RSN '+g.slice(1)+t:'G'+g+'·'+t}
+function detallePerfil(m){const p=[];if(!m)return'';if(m.pe)return 'Personal '+textoPersonal(m.pe);if(m.c)p.push('Correturnos');else{if(m.l)p.push('Línea '+m.l);if(m.cl)p.push('Corre. Línea '+(m.cl==='M'?'mañana':'tarde')+(m.tu?' '+m.tu:''));else if(m.tu)p.push('Turno '+m.tu)}if(m.e)p.push('Esc. '+m.e);return p.join(' · ')}
+function textoPerfil(m){if(!m)return'';const d=detallePerfil(m);return etiquetaGrupo(m.g,m.t)+(d?' · '+d:'')}
+function getLibres(y,g,t){if(esCalculado(y)){const k=y+'|'+g+'|'+t;if(!_proyCache[k]){const b=getLibres(ULTIMO_OF,g,t);_proyCache[k]=b===VACIO?VACIO:proyectar(b,y)}return _proyCache[k]}const po=POR_ANIO[y];if(!po)return VACIO;const s=sistemaDe(g);const tb=po[s];if(!tb)return VACIO;t=String(t||'').toUpperCase();return tb[(s==='C'?String(g):String(g).slice(1))+t]||VACIO}
+function anioInicial(){const h=new Date().getFullYear();if(ANIOS.includes(h))return h;const f=ANIOS.filter(a=>a>h);return f.length?Math.min(...f):Math.max(...ANIOS)}
+function esFestivo(y,m,d){const f=FESTIVOS[y]||[];const k=d+'/'+(m+1);return f.find(x=>x.fecha===k)||null}
+function claveDia(y,m,d){return y+'_'+m+'_'+d}
+function leerDia(o,y,m,d){if(!o)return undefined;const v=o[claveDia(y,m,d)];if(v!==undefined)return v;if(y===2026)return o[m+'_'+d];return undefined}
+function claveActual(o,y,m,d){const n=claveDia(y,m,d);if(o&&o[n]!==undefined)return n;if(y===2026&&o&&o[m+'_'+d]!==undefined)return m+'_'+d;return n}
+function libreBase(y,g,t,m,d){const L=getLibres(y,g,t);return (L.libres[m]||[]).includes(d)||(L.subgrupo[m]||[]).includes(d)||(L.lrj[m]||[]).includes(d)}
+function esLibreFinal(y,g,t,m,d,cambios){let l=libreBase(y,g,t,m,d);const c=leerDia(cambios,y,m,d);if(c){if(c.clase==='b-cambio-libre'||c.clase==='b-vac')l=true;else if(['b-inter','b-pend','b-generado','b-l26'].includes(c.clase))l=false}return l}
+
+// ===== ESTADO =====
+let S=null;
+let tab='cal', anio=anioInicial();
+let cambios={}, cambiosTodos={}, miembros=[], offs=[];
+let grVer={s:null,g:null,t:null};
+let hbTimer=null;
+let SEL=null,PEND=null,vistas=new Set(),vigPend=null;
+let hist={},notas={},HV=null;
+
+function setCookie(n,v,d){try{const x=new Date();x.setTime(x.getTime()+d*864e5);document.cookie=n+'='+encodeURIComponent(v)+';expires='+x.toUTCString()+';path=/;SameSite=Lax'}catch(e){}}
+function getCookie(n){try{const f=document.cookie.split('; ').find(x=>x.indexOf(n+'=')===0);return f?decodeURIComponent(f.slice(n.length+1)):null}catch(e){return null}}
+function abrirIDB(){return new Promise((res,rej)=>{try{const q=indexedDB.open('libresconductores',1);q.onupgradeneeded=e=>e.target.result.createObjectStore('sesion',{keyPath:'k'});q.onsuccess=e=>res(e.target.result);q.onerror=()=>rej()}catch(e){rej()}})}
+function idbSet(k,v){return abrirIDB().then(d=>new Promise((res,rej)=>{const tx=d.transaction('sesion','readwrite');tx.objectStore('sesion').put({k:k,v:v});tx.oncomplete=res;tx.onerror=rej}))}
+function idbGet(k){return abrirIDB().then(d=>new Promise(res=>{const q=d.transaction('sesion','readonly').objectStore('sesion').get(k);q.onsuccess=()=>res(q.result?q.result.v:null);q.onerror=()=>res(null)}))}
+function guardarSesion(){
+  LS.set('sesionLC',S);
+  if(!S)return;
+  idbSet('sesionLC',JSON.stringify(S)).catch(()=>{});
+  setCookie('uidLC',S.miID,365);
+  try{db.ref('sesiones/'+S.miID).set(S).catch(()=>{})}catch(e){}
+}
+function borrarSesionGuardada(){
+  const id=S&&S.miID;
+  try{localStorage.removeItem('sesionLC')}catch(e){}idbSet('sesionLC','').catch(()=>{});
+  try{document.cookie='uidLC=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'}catch(e){}
+  if(id){try{db.ref('sesiones/'+id).remove().catch(()=>{})}catch(e){}}
+}
+async function recuperarSesion(){
+  try{const raw=await idbGet('sesionLC');if(raw){const x=JSON.parse(raw);if(x&&x.miID&&x.miGrupoSesion)return x}}catch(e){}
+  try{const id=getCookie('uidLC');if(id){await authP;const x=(await db.ref('sesiones/'+id).once('value')).val();if(x&&x.miID&&x.miGrupoSesion)return x}}catch(e){}
+  return null;
+}
+function modal(html){$('modalc').innerHTML=html;$('modal').classList.remove('hide')}
+function cerrarModal(){$('modal').classList.add('hide');$('modalc').innerHTML=''}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')cerrarModal()});
+function misDatos(){return {g:S.miGrupoSesion,t:S.miTipoSesion}}
+
+// ===== MES (HTML) =====
+function mesHTML(y,m,g,t,cam,opt){
+  opt=opt||{};const L=getLibres(y,g,t);const hoy=new Date();
+  const start=(new Date(y,m,1).getDay()+6)%7, n=new Date(y,m+1,0).getDate();
+  let h='<div class="mes"><h3>'+MESES[m]+'</h3><div class="grid">'+['L','M','X','J','V','S','D'].map(x=>'<div class="dl">'+x+'</div>').join('');
+  for(let i=0;i<start;i++)h+='<div></div>';
+  for(let d=1;d<=n;d++){
+    const sub=(L.subgrupo[m]||[]).includes(d), lrj=(L.lrj[m]||[]).includes(d), lib=(L.libres[m]||[]).includes(d)||sub||lrj;
+    let c=leerDia(cam,y,m,d); if(c&&opt.privado&&c.clase!=='b-vac'&&String(c.linkedUid)!==String(opt.miID))c=null; let real=lib; // privacidad: de otros solo vacaciones y cambios contigo
+    if(c){if(c.clase==='b-cambio-libre'||c.clase==='b-vac')real=true;else if(['b-inter','b-pend','b-generado','b-l26'].includes(c.clase))real=false}
+    let cl='c '+(real?'libre':'trab');
+    if(lib&&real){if(lrj)cl='c lrj';else if(sub)cl='c sub'}
+    if(esFestivo(y,m,d))cl+=' fest'+(real?' libre':'');
+    if(c){cl+=' '+({'b-vac':'vac','b-solic':'sol','b-inter':'inter','b-cambio-libre':'cl','b-pend':'pend','b-generado':'gen','b-l26':'l26'}[c.clase]||'')}
+    if(hoy.getFullYear()===y&&hoy.getMonth()===m&&hoy.getDate()===d)cl+=' hoy';
+    if(opt.click&&notas&&leerDia(notas,y,m,d))cl+=' nota';
+    h+='<div class="'+cl+'"'+(opt.click?' data-d="'+d+'" data-m="'+m+'"':'')+'>'+d+'</div>';
+  }
+  return h+'</div></div>';
+}
+const LEYENDA='<div class="leyenda"><span><i style="background:var(--libre)"></i>Libre</span><span><i style="background:var(--sub)"></i>Libre subgrupo</span><span><i style="background:var(--lrj)"></i>Red. jornada</span><span><i style="background:#ef4444"></i>Festivo</span><span><i style="background:#dcfce7;border:1px solid #16a34a"></i>Vacaciones</span><span><i style="background:#fef08a;border:1px solid #eab308"></i>Trabajado</span></div>';
+function selectorAnio(){return '<div class="anio"><button data-anio="-1">‹</button><b>'+anio+'</b><button data-anio="1">›</button></div>'+(esCalculado(anio)?'<div style="color:#b45309;background:#fef3c7;border-radius:10px;padding:8px 10px;margin:6px 0 10px;font-size:13px;line-height:1.35;text-align:center">⚠ '+anio+' es un cálculo: EMT aún no ha publicado su calendario. Antes de pedir vacaciones, confírmalo. Solo salen los festivos nacionales de fecha fija; Semana Santa y los de Madrid aún no.</div>':'')}
+function avisoSinDatos(g,t){return getLibres(anio,g,t)===VACIO?'<div class="card small">Todavía no hay libres de '+anio+' para este grupo. Se añadirán cuando se publiquen.</div>':''}
+
+// ===== LOGIN =====
+let LF={modo:null,P:null,sis:'C'};
+const CT_COD='CT';
+function esCT(){return !!(S&&S.modoGrupo&&S.grupoActual===CT_COD)}
+// Personales: autobuses que llevan y traen a los compañeros, por cocheras (datos de Mariano y Roberto, MadridEnRuta 2026-10-06).
+// La Elipa está ahora dentro de Fuencarral por las obras: el P18 va en Fuencarral. Para separarla basta con mover 'P18' a una cochera nueva.
+const PE_COD='PE';
+const COCHERAS=[{id:'Fuencarral',nombre:'Fuencarral / La Elipa',personales:['P1','P2','P3','P4','P5','P6','P7','P8','P9','P10','P11','P12','P18','P26']},{id:'Carabanchel',nombre:'Carabanchel',personales:['P13','P14','P15','P16','P17','P25']},{id:'Entrevias',nombre:'Entrevías',personales:['P19','P20','P21','P22']},{id:'Sanchinarro',nombre:'Sanchinarro',personales:['889 MR1','P23','P24']}];
+function esPE(){return !!(S&&S.modoGrupo&&S.grupoActual===PE_COD)}
+function cocheraDe(pe){pe=String(pe||'');return COCHERAS.find(c=>c.personales.includes(pe))||null}
+function textoPersonal(pe){if(!pe)return'';const c=cocheraDe(pe);return String(pe)+(c?' · '+c.nombre:'')}
+function ordenPersonal(pe){let i=0;for(const c of COCHERAS)for(const p of c.personales){if(p===String(pe))return i;i++}return 1e9}
+function pantallaLogin(){
+  $('nav').classList.add('hide');$('hsub').textContent='¿Cómo quieres entrar?';
+  const gs=LS.get('gruposGuardadosLC')||[];
+  let h='';
+  if(!LF.modo){
+    if(gs.length){h+='<div class="sec">Acceso rápido</div>'+gs.map((g,i)=>'<div style="display:flex;gap:6px;align-items:center"><button class="tile" style="background:#0f766e;min-height:70px" data-ent="'+i+'"><b>👥 '+esc(g.nombre||g.codigo)+'</b><small>'+esc(g.codigo)+' · '+esc(g.perfil?textoPerfil(g.perfil):'')+'</small></button><button style="border:0;background:none;font-size:20px;margin-bottom:10px" data-del="'+i+'">🗑️</button></div>').join('')}
+    h+='<div class="sec">Empezar</div>';
+    h+='<button class="tile" style="background:#2563eb" data-modo="ind"><div class="circ">👤</div><div><b>Individual</b><small>Solo para mí</small></div></button>';
+    h+='<button class="tile" style="background:#16a34a" data-modo="unir"><div class="circ">👥</div><div><b>Unirme a un grupo</b><small>Con el código y la contraseña</small></div></button>';
+    h+='<button class="tile" style="background:#7c3aed" data-modo="ct"><div class="circ">🔁</div><div><b>Correturnos</b><small>Lista general de la empresa, por escalafón</small></div></button>';
+    h+='<button class="tile" style="background:#0e7490" data-modo="pe"><div class="circ">🚐</div><div><b>Personales</b><small>Los autobuses de personal, por cocheras</small></div></button>';
+    h+='<button class="tile" style="background:#be185d" data-modo="crear"><div class="circ">➕</div><div><b>Crear un grupo nuevo</b><small>Para tus compañeros</small></div></button>';
+    h+='<div class="card small" style="margin-top:14px">📲 En el iPhone: pulsa el botón Compartir de Safari y elige <b>«Añadir a pantalla de inicio»</b> para usarla como una app.</div>';
+  }else{
+    const t={ind:'Individual',unir:'Unirme a un grupo',crear:'Crear un grupo',ct:'Correturnos',pe:'Personales'}[LF.modo];
+    h+='<div class="card"><button class="btn" style="margin:0 0 6px" data-modo="">‹ Volver</button><h2 style="margin:8px 0">'+t+'</h2>';
+    if(LF.modo==='ct')h+='<div class="small" style="margin:0 0 6px">Aquí entras en la lista general de correturnos de la empresa. El escalafón es obligatorio porque sirve para ordenar la lista.</div>';
+    if(LF.modo==='unir')h+='<label>Código del grupo</label><input type="text" id="lf-cod" autocapitalize="off"><label>Contraseña del grupo</label><input type="password" id="lf-pass">';
+    if(LF.modo==='crear')h+='<label>Nombre del grupo</label><input type="text" id="lf-gn"><label>Contraseña</label><input type="password" id="lf-pass"><label>Repite la contraseña</label><input type="password" id="lf-pass2">';
+    h+='<label>Tu nombre</label><input type="text" id="lf-nom"><label>Tu número de empleado</label><input type="tel" id="lf-id">';
+    h+='<div id="pf"></div><button class="btn fill" data-ok="1">'+(LF.modo==='ind'?'Entrar':LF.modo==='unir'?'Unirme':LF.modo==='ct'?'Entrar en Correturnos':LF.modo==='pe'?'Entrar en Personales':'Crear grupo')+'</button></div>';
+  }
+  $('main').innerHTML=h;
+  if(LF.modo)pintaForm($('pf'),LF);
+}
+function pintaForm(cont,F){
+  const P=F.P,sis=P.g?sistemaDe(P.g):F.sis,sd=SISTEMAS.find(x=>x.id===sis),rsn=sis==='R';
+  const tg=g=>sis==='C'||sis==='D'?g:g.slice(1);
+  let h='<label>Tu sistema de libres</label><div class="chips">'+SISTEMAS.map(x=>'<button class="chip'+(sis===x.id?' on':'')+'" data-fs="'+x.id+'">'+x.nombre+'</button>').join('')+'</div>';
+  h+='<label>'+(rsn?'Tu grupo R.S.N (primera letra de tu código)':'Tu grupo de libres')+'</label><div class="chips">'+sd.grupos.map(g=>'<button class="chip'+(P.g===g?' on':'')+'" data-fg="'+g+'">'+tg(g)+'</button>').join('')+'</div>';
+  h+='<label>'+(rsn?'Resto de tu código (ej. en A1 es el 1; en AB es la B)':'Tu subgrupo')+'</label><div class="chips">'+subgruposDe(P.g||sd.grupos[0]).map(x=>'<button class="chip'+(P.t===x?' on':'')+'" data-ft="'+x+'">'+x+'</button>').join('')+'</div>';
+  const ctLogin=F.modo==='ct',ctObl=ctLogin||(F===EF&&esCT()&&P.c);
+  const peMode=F.modo==='pe'||((F===EF||F===MF)&&esPE());
+  if(peMode){
+    if(F.coch===undefined)F.coch=(cocheraDe(P.pe)||{}).id||'';
+    const ca=COCHERAS.find(c=>c.id===F.coch)||null;
+    h+='<label>Tu cochera</label><div class="chips">'+COCHERAS.map(c=>'<button class="chip'+(F.coch===c.id?' on':'')+'" data-fco="'+c.id+'">'+esc(c.nombre)+'</button>').join('')+'</div>';
+    if(ca)h+='<label>Tu personal</label><div class="chips">'+ca.personales.map(p=>'<button class="chip'+(P.pe===p?' on':'')+'" data-fpe="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div>';
+    cont.innerHTML=h;
+    cont.onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.fs){if(b.dataset.fs!==sis){F.sis=b.dataset.fs;P.g='';P.t=''}}
+      else if(b.dataset.fg){P.g=b.dataset.fg;if(!subgruposDe(P.g).includes(P.t))P.t=''}
+      else if(b.dataset.ft)P.t=b.dataset.ft;
+      else if(b.dataset.fco){F.coch=b.dataset.fco;if(cocheraDe(P.pe)&&cocheraDe(P.pe).id!==F.coch)P.pe=''}
+      else if(b.dataset.fpe!==undefined)P.pe=b.dataset.fpe;
+      else return;
+      pintaForm(cont,F);
+    };
+    return;
+  }
+  if(!ctLogin)h+='<label>¿Tienes línea asignada?</label>'+(!(F===EF&&esCT())?'<div class="small" style="margin:0 0 6px">«Correturnos» aquí solo marca tu perfil dentro de este grupo. Para entrar en la lista general de correturnos de la empresa, usa el botón 🔁 Correturnos de la pantalla de inicio.</div>':'')+'<div class="chips"><button class="chip'+(!P.c?' on':'')+'" data-fc="0">Sí, línea fija</button><button class="chip'+(P.c?' on':'')+'" data-fc="1">Correturnos</button></div>';
+  if(F===EF&&esCT()&&!P.c)h+='<div class="card small">Al guardar con línea fija saldrás de la lista de Correturnos y los que van detrás subirán un puesto.</div>';
+  if(!P.c)h+='<label>Línea (opcional)</label><input type="text" id="pf-l" placeholder="Ej: 402 (la E2) o N5 (búho)" autocapitalize="characters" value="'+esc(P.l||'')+'"><label>Turno (opcional) · si eres correturnos de línea, escribe tu número y marca M o T</label><div style="display:flex;gap:8px"><input type="tel" id="pf-tu" placeholder="Ej: 5 o 023" style="flex:1" value="'+esc(P.tu||'')+'"><button class="chip'+(P.cl?' on':'')+'" data-fcl="menu" style="white-space:nowrap">Corre. Línea'+(P.cl?' '+P.cl:'')+' ▾</button></div>';
+  if(!P.c&&F.abreCL)h+='<div style="display:flex;gap:8px;margin-top:8px;padding:10px;border:1px solid #ddd6fe;border-radius:12px"><button class="chip'+(P.cl==='M'?' on':'')+'" data-fcl="M" style="flex:1;text-align:center"><b style="font-size:1.2em">M</b><br>Mañana</button><div style="width:1px;background:#ddd6fe"></div><button class="chip'+(P.cl==='T'?' on':'')+'" data-fcl="T" style="flex:1;text-align:center"><b style="font-size:1.2em">T</b><br>Tarde</button></div>';
+  h+='<label>'+(P.c?'Escalafón en la empresa':'Escalafón en la línea')+(ctObl?' (obligatorio)':' (opcional)')+'</label><input type="tel" id="pf-e" placeholder="Ej: 25 (puedes cambiarlo cuando quieras)" value="'+esc(P.e||'')+'">';
+  cont.innerHTML=h;
+  const bind=(id,k,f)=>{const el=cont.querySelector('#'+id);if(el)el.addEventListener('input',()=>{el.value=f(el.value);P[k]=el.value})};
+  bind('pf-l','l',v=>v.toUpperCase().replace(/[^0-9A-Z]/g,''));bind('pf-tu','tu',v=>v.replace(/\D/g,''));bind('pf-e','e',v=>v.replace(/\D/g,''));
+  cont.onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.fs){if(b.dataset.fs!==sis){F.sis=b.dataset.fs;P.g='';P.t=''}}
+    else if(b.dataset.fg){P.g=b.dataset.fg;if(!subgruposDe(P.g).includes(P.t))P.t=''}
+    else if(b.dataset.ft)P.t=b.dataset.ft;
+    else if(b.dataset.fc){P.c=b.dataset.fc==='1';if(P.c){P.l='';P.tu='';P.cl=''}}
+    else if(b.dataset.fcl){const v=b.dataset.fcl;if(v==='menu')F.abreCL=!F.abreCL;else{P.cl=P.cl===v?'':v;F.abreCL=false}}
+    else return;
+    pintaForm(cont,F);
+  };
+}
+function perfilAMiembro(P){const m={g:String(P.g),t:String(P.t),c:!!P.c};if(!P.c){if(String(P.l||'').trim())m.l=String(P.l).trim();if(/^[MT]$/.test(String(P.cl||'')))m.cl=String(P.cl);if(String(P.tu||'').trim())m.tu=String(P.tu).trim()}if(String(P.e||'').trim())m.e=String(P.e).trim();if(String(P.pe||'').trim())m.pe=String(P.pe).trim();return m}
+function validaPerfil(P){return(!P.g||!P.t)?'Elige tu grupo y tu subgrupo':null}
+function guardarGrupoEnLista(x){const l=LS.get('gruposGuardadosLC')||[];const i=l.findIndex(a=>a.codigo===x.codigo&&a.id===x.id);if(i>=0)l[i]=x;else l.push(x);LS.set('gruposGuardadosLC',l)}
+
+async function enviarLogin(){
+  const v=id=>($(id)?$(id).value.trim():'');
+  const nom=v('lf-nom'),id=v('lf-id');
+  if(!nom||!id)return alert('Escribe tu nombre y tu número de empleado');
+  const err=validaPerfil(LF.P);if(err)return alert(err);
+  const m=perfilAMiembro(LF.P);
+  await authP;
+  try{
+    if(LF.modo==='ind'){S={miID:id,miNombreCompleto:nom,modoGrupo:false,grupoActual:null,miGrupoSesion:m.g,miTipoSesion:m.t,miPerfil:m}}
+    else if(LF.modo==='ct'){
+      if(!/^\d+$/.test(String(m.e||'')))return alert('Escribe tu escalafón en la empresa (solo el número)');
+      const g=(await db.ref('grupos/'+CT_COD).once('value')).val();
+      if(!g||!g.nombre)await db.ref('grupos/'+CT_COD).update({nombre:'Correturnos',pass:'',creador:id});
+      m.c=true;await db.ref('grupos/'+CT_COD+'/miembros/'+id).set(Object.assign({n:nom,id:id},m));
+      S={miID:id,miNombreCompleto:nom,modoGrupo:true,grupoActual:CT_COD,miGrupoSesion:m.g,miTipoSesion:m.t,miPerfil:m};
+      guardarGrupoEnLista({codigo:CT_COD,id:id,nombre:'Correturnos',perfil:m});
+    }else if(LF.modo==='pe'){
+      if(!m.pe)return alert('Elige tu cochera y tu personal');
+      const g=(await db.ref('grupos/'+PE_COD).once('value')).val();
+      if(!g||!g.nombre)await db.ref('grupos/'+PE_COD).update({nombre:'Personales',pass:'',creador:id});
+      m.c=false;await db.ref('grupos/'+PE_COD+'/miembros/'+id).set(Object.assign({n:nom,id:id},m));
+      S={miID:id,miNombreCompleto:nom,modoGrupo:true,grupoActual:PE_COD,miGrupoSesion:m.g,miTipoSesion:m.t,miPerfil:m};
+      guardarGrupoEnLista({codigo:PE_COD,id:id,nombre:'Personales',perfil:m});
+    }else if(LF.modo==='unir'){
+      const cod=v('lf-cod'),pass=v('lf-pass');if(!cod||!pass)return alert('Rellena todos los campos');
+      const g=(await db.ref('grupos/'+cod).once('value')).val();
+      if(!g)return alert('Grupo no encontrado. Revisa que el código esté bien escrito.');
+      if(g.pass!==pass)return alert('Contraseña incorrecta');
+      await db.ref('grupos/'+cod+'/miembros/'+id).set(Object.assign({n:nom,id:id},m));
+      S={miID:id,miNombreCompleto:nom,modoGrupo:true,grupoActual:cod,miGrupoSesion:m.g,miTipoSesion:m.t,miPerfil:m};
+      guardarGrupoEnLista({codigo:cod,id:id,nombre:g.nombre||cod,perfil:m});
+    }else{
+      const gn=v('lf-gn'),pass=v('lf-pass'),p2=v('lf-pass2');
+      if(!gn||!pass)return alert('Rellena todos los campos');if(pass!==p2)return alert('Las contraseñas no coinciden');
+      const base=gn.toLowerCase().replace(/[^a-z0-9áéíóúüñ]/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'');
+      const cod=base+'_'+Date.now().toString(36);
+      await db.ref('grupos/'+cod).set({nombre:gn,pass:pass,creador:id,miembros:{[id]:Object.assign({n:nom,id:id},m)}});
+      alert('✅ Grupo creado\n\nCódigo del grupo: '+cod+'\n\nGuárdalo para compartirlo con tus compañeros.');
+      S={miID:id,miNombreCompleto:nom,modoGrupo:true,grupoActual:cod,miGrupoSesion:m.g,miTipoSesion:m.t,miPerfil:m};
+      guardarGrupoEnLista({codigo:cod,id:id,nombre:gn,perfil:m});
+    }
+  }catch(e){return alert('No se pudo completar: '+(e.code||e.message||e))}
+  guardarSesion();LF={modo:null,P:null,sis:'C'};iniciarApp();
+}
+async function entrarGuardado(i){
+  const x=(LS.get('gruposGuardadosLC')||[])[i];if(!x)return;
+  await authP;
+  try{
+    const mm=(await db.ref('grupos/'+x.codigo+'/miembros/'+x.id).once('value')).val();
+    if(!mm)return alert('Ya no estás en ese grupo (o el grupo no existe).');
+    const m={g:mm.g,t:mm.t,c:!!mm.c};if(mm.l)m.l=mm.l;if(mm.tu)m.tu=mm.tu;if(mm.cl)m.cl=mm.cl;if(mm.e)m.e=mm.e;if(mm.pe)m.pe=mm.pe;
+    S={miID:x.id,miNombreCompleto:mm.n||x.nombre,modoGrupo:true,grupoActual:x.codigo,miGrupoSesion:m.g,miTipoSesion:m.t,miPerfil:m};
+    guardarSesion();iniciarApp();
+  }catch(e){alert('No se pudo entrar: '+(e.code||e.message||e))}
+}
+$('main').addEventListener('click',e=>{
+  if(S)return;
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.modo!==undefined){LF.modo=b.dataset.modo||null;LF.P={g:'',t:'',c:b.dataset.modo==='ct',l:'',tu:'',e:'',pe:''};LF.sis='C';pantallaLogin()}
+  else if(b.dataset.ok)enviarLogin();
+  else if(b.dataset.ent!==undefined)entrarGuardado(+b.dataset.ent);
+  else if(b.dataset.del!==undefined){if(confirm('¿Quitar este grupo de la lista?')){const l=LS.get('gruposGuardadosLC')||[];l.splice(+b.dataset.del,1);LS.set('gruposGuardadosLC',l);pantallaLogin()}}
+});
+
+// ===== APP =====
+function limpiar(){if(vigPend){vigPend();vigPend=null}offs.forEach(f=>{try{f()}catch(e){}});offs=[];if(hbTimer){clearInterval(hbTimer);hbTimer=null}}
+async function iniciarApp(){
+  limpiar();await authP;
+  $('nav').classList.remove('hide');tab='cal';anio=anioInicial();cambios={};cambiosTodos={};miembros=[];grVer={s:null,g:null,t:null};
+  $('main').dataset.sc='';
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='cal'));
+  const on=(ref,cb)=>{ref.on('value',cb);offs.push(()=>ref.off('value',cb))};
+  on(db.ref('cambios/'+S.miID),s=>{cambios=s.val()||{};if(tab==='cal'||tab==='aj')render()});
+  on(db.ref('cambios'),s=>{cambiosTodos=s.val()||{};if(tab==='comp')render()});
+  hist={};notas={};HV=null;
+  on(db.ref('historial2/'+S.miID),s=>{hist=s.val()||{};if(tab==='hist')render()});
+  on(db.ref('notas/'+S.miID),s=>{notas=s.val()||{};if(tab==='cal'||tab==='hist')render()});
+  if(S.modoGrupo&&S.grupoActual){
+    on(db.ref('grupos/'+S.grupoActual+'/miembros'),s=>{const d=s.val()||{};miembros=(Array.isArray(d)?d.filter(Boolean):Object.values(d));
+      const yo=miembros.find(x=>x.id===S.miID);
+      if(yo&&(yo.g!==S.miGrupoSesion||yo.t!==S.miTipoSesion)){const m={g:yo.g,t:yo.t,c:!!yo.c};if(yo.l)m.l=yo.l;if(yo.tu)m.tu=yo.tu;if(yo.cl)m.cl=yo.cl;if(yo.e)m.e=yo.e;S.miGrupoSesion=m.g;S.miTipoSesion=m.t;S.miPerfil=m;guardarSesion()}
+      if(tab==='comp'||tab==='cal')render()});
+    const hb=()=>db.ref('presencia/'+S.grupoActual+'/'+S.miID).set({ts:Date.now()}).catch(()=>{});hb();hbTimer=setInterval(hb,60000);
+  }
+  vistas=new Set();SEL=null;
+  if(S.modoGrupo){
+    on(db.ref('solicitudes'),s=>{const t=s.val()||{};Object.keys(t).forEach(k=>{const so=t[k];if(so&&String(so.para)===String(S.miID)&&so.estado==='pendiente'&&!vistas.has(k)){vistas.add(k);mostrarSolicitud(k,so)}})});
+    vigilarPend();
+  }
+  render();
+}
+function vigilarPend(){
+  if(vigPend){vigPend();vigPend=null}
+  PEND=LS.get('solPendLC');if(!PEND||!S||!S.modoGrupo)return;
+  const r=db.ref('solicitudes/'+PEND.solKey);
+  const cb=sn=>{const so=sn.val();
+    if(!so){LS.del('solPendLC');PEND=null;render();return}
+    if(so.estado==='aceptada'||so.estado==='rechazada'){const nm=PEND.compNom,ok=so.estado==='aceptada';LS.del('solPendLC');PEND=null;r.remove();alert((ok?'✅ ':'❌ ')+nm+(ok?' aceptó':' rechazó')+' el cambio.');render()}};
+  r.on('value',cb);vigPend=()=>r.off('value',cb);
+}
+function mostrarSolicitud(key,so){
+  const rem=(miembros.find(x=>x.id===so.de)||{}).n||so.miNom||so.de;
+  modal('<h2>🤝 Solicitud de cambio</h2><p>'+esc(rem)+' quiere hacer un cambio contigo:</p><div class="card"><b>Tú libras el '+esc(so.f1)+'</b><br><b>y trabajas el '+esc(so.f2)+'</b></div><button class="btn fill" data-sol="1">✅ Aceptar</button><button class="btn red" data-sol="0">❌ Rechazar</button>');
+  $('modalc').onclick=ev=>{const b=ev.target.closest('[data-sol]');if(!b)return;responderSol(key,so,b.dataset.sol==='1')};
+}
+async function responderSol(key,so,ok){
+  try{
+    if(!ok){await db.ref('solicitudes/'+key).update({estado:'rechazada'});cerrarModal();return}
+    const u1=so.de,u2=so.para,an=so.anio||2026,ts=Date.now(),k1=claveDia(an,so.m1,so.d1),k2=claveDia(an,so.m2,so.d2),mi=so.miNom,co=so.compNom,f1=so.f1,f2=so.f2,up={};
+    up['cambios/'+u1+'/'+k1]={texto:'Haces (x '+co+' '+f2+')',clase:'b-inter',linkedUid:u2,linkedKey:k2};
+    up['cambios/'+u1+'/'+k2]={texto:'Libras (x '+co+' '+f1+')',clase:'b-cambio-libre',linkedUid:u2,linkedKey:k1};
+    up['cambios/'+u2+'/'+k1]={texto:'Libras (x '+mi+' '+f2+')',clase:'b-cambio-libre',linkedUid:u1,linkedKey:k2};
+    up['cambios/'+u2+'/'+k2]={texto:'Haces (x '+mi+' '+f1+')',clase:'b-inter',linkedUid:u1,linkedKey:k1};
+    up['historial2/'+u1+'/'+ts]={cat:'comp',ts:ts,con:co,otroUid:u2,diaTrabaja:f1,diaLibra:f2,anio:an,nota:''};
+    up['historial2/'+u2+'/'+ts]={cat:'comp',ts:ts,con:mi,otroUid:u1,diaTrabaja:f2,diaLibra:f1,anio:an,nota:''};
+    up['solicitudes/'+key+'/estado']='aceptada';
+    await db.ref().update(up);cerrarModal();alert('✅ Cambio aceptado. Se ha aplicado en los dos calendarios.');
+  }catch(e){alert('No se pudo completar: '+(e.code||e.message||e))}
+}
+function accionDia(y,m,d,c){
+  if(c==='nota'){editarNotaDia(y,m,d)}
+  else if(c==='propio'){iniciarSel('propio',d,m,null)}
+  else if(c==='b-vac'){vacModal(y,m,d)}
+  else if(c==='b-solic'){vacModal(y,m,d,true)}
+  else if(c==='generado'){generadoDia(y,m,d)}
+  else if(c==='convenio'){irHist('convenio',{d:d,m:m,y:y})}
+  else if(c==='pendiente'){pendienteDia(y,m,d)}
+  else if(c==='l26'){l26Dia(y,m,d).catch(e=>alert('No se pudo guardar: '+(e.code||e.message||e)))}
+  else if(c==='comp'){
+    const otros=miembros.filter(x=>x.id!==S.miID);
+    modal('<h2>🤝 Cambio con compañero</h2><div class="small">Día que trabajarás: '+d+'/'+(m+1)+'. ¿Con quién?</div>'+otros.map(p=>'<button class="btn" data-cp="'+esc(p.id)+'">'+esc(p.n)+'<small>'+esc(textoPerfil(p))+'</small></button>').join('')+'<button class="btn" style="margin-top:14px" onclick="cerrarModal()">Cancelar</button>');
+    $('modalc').onclick=ev=>{const b=ev.target.closest('[data-cp]');if(!b)return;iniciarSel('comp',d,m,b.dataset.cp)};
+  }else marcarDia(y,m,d,c);
+}
+function iniciarSel(tipo,dA,mA,comp){SEL={tipo:tipo,dA:dA,mA:mA,comp:comp,anio:anio};cerrarModal();tab='cal';document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t==='cal'));render()}
+function bannerSel(){
+  let b='';
+  if(MG){const T=TIPOHIST[MG.tipo];b+='<div class="card" style="position:sticky;top:0;z-index:5;background:var(--pri);color:#fff"><b>'+T.e+' Usar '+T.n+'</b><div style="font-size:13px;margin-top:4px">Pulsa el día que quieres librar.</div><button class="btn" style="background:#fff;border-color:#fff;margin-top:8px" data-cancelmg="1">Cancelar</button></div>'}
+  if(PEND)b+='<div class="card small">⏳ Esperando la respuesta de <b>'+esc(PEND.compNom)+'</b> a tu solicitud de cambio.</div>';
+  if(SEL){const f=SEL.dA+'/'+(SEL.mA+1);b+='<div class="card" style="position:sticky;top:0;z-index:5;background:var(--pri);color:#fff"><b>'+(SEL.tipo==='propio'?'🔄 Cambio propio':'🤝 Cambio con compañero')+'</b><div style="font-size:13px;margin-top:4px">Trabajarás el '+f+'. '+(SEL.tipo==='comp'?'Ahora marca, en el calendario de tu compañero, el día que quieres librar.':'Pulsa el día que quieres librar.')+'</div><button class="btn" style="background:#fff;border-color:#fff;margin-top:8px" data-cancelsel="1">Cancelar</button></div>'}
+  return b;
+}
+async function confirmarSel(dB,mB){
+  const s=SEL;if(!s)return;
+  if(anio!==s.anio){alert('Elige el segundo día en el mismo año ('+s.anio+').');return}
+  if(dB===s.dA&&mB===s.mA){alert('Elige un día distinto.');return}
+  const f1=s.dA+'/'+(s.mA+1),f2=dB+'/'+(mB+1);
+  if(s.tipo==='propio'){
+    SEL=null;const g=S.miGrupoSesion,t=S.miTipoSesion;
+    const lA=libreBase(s.anio,g,t,s.mA,s.dA),lB=libreBase(s.anio,g,t,mB,dB),up={};
+    up['cambios/'+S.miID+'/'+claveDia(s.anio,s.mA,s.dA)]=lA?{clase:'b-inter',texto:'Haces (x '+f2+')'}:{clase:'b-cambio-libre',texto:'Libras (x '+f2+')'};
+    up['cambios/'+S.miID+'/'+claveDia(s.anio,mB,dB)]=lB?{clase:'b-inter',texto:'Haces (x '+f1+')'}:{clase:'b-cambio-libre',texto:'Libras (x '+f1+')'};
+    try{await db.ref().update(up);alert('✅ Cambio propio guardado: '+f1+' ↔ '+f2)}catch(e){alert('No se pudo guardar: '+(e.code||e.message||e))}
+    render();return;
+  }
+  const compNom=((miembros.find(x=>x.id===s.comp)||{}).n||s.comp).split(' ')[0],miNom=S.miNombreCompleto.split(' ')[0];
+  if(!confirm('🤝 Confirmar cambio\n\nTu día '+f1+': trabajarás\nTu día '+f2+': librarás\n\n'+compNom+':\nEl '+f1+' librará\nEl '+f2+' trabajará\n\n¿Enviar solicitud?'))return;
+  SEL=null;
+  try{
+    const r=db.ref('solicitudes').push();
+    await r.set({de:S.miID,para:s.comp,d1:s.dA,m1:s.mA,d2:dB,m2:mB,anio:s.anio,f1:f1,f2:f2,miNom:miNom,compNom:compNom,estado:'pendiente',ts:Date.now()});
+    LS.set('solPendLC',{solKey:r.key,compNom:compNom});vigilarPend();
+  }catch(e){alert('No se pudo enviar: '+(e.code||e.message||e))}
+  render();
+}
+// Aviso del día 14 (último día para pedir cobro de días: del 1 al 15 hasta las 23:59)
+function avisoDia14(){
+  const d=new Date().getDate();
+  if(d!==14&&d!==15)return '';
+  return '<div class="card" id="av14" style="background:#fef3c7;border:2px solid #f59e0b;color:#78350f"><b>📅 Último día para pedir cobro de días</b><div class="small" style="margin-top:4px;color:#78350f">'+(d===14?'Hoy es 14: tienes hasta mañana 15 a las 23:59.':'Hoy es 15: tienes hasta las 23:59.')+'</div></div>';
+}
+function bajarAvisoICS(){
+  const n=new Date();let y=n.getFullYear(),m=n.getMonth();
+  if(n.getDate()>14||(n.getDate()===14&&n.getHours()>=22))m++;
+  const f=new Date(y,m,14),pad=x=>String(x).padStart(2,'0'),ds=f.getFullYear()+pad(f.getMonth()+1)+'14';
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Libres EMT//ES','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:aviso-dia14-libres-emt@curro','DTSTAMP:'+ds+'T000000Z','DTSTART:'+ds+'T220000','DTEND:'+ds+'T221500','RRULE:FREQ=MONTHLY;BYMONTHDAY=14','SUMMARY:📅 Último día para pedir cobro de días','DESCRIPTION:Hoy es 14: tienes hasta mañana 15 a las 23:59 para pedir días para cobrar.','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Último día para pedir cobro de días','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const u=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+  const a=document.createElement('a');a.href=u;a.download='aviso-dia-14.ics';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+function render(){
+  if(!S)return;
+  if(tab!=='cal'||SEL||MG)cerrarPanelDia();
+  const pcs=SEL&&SEL.tipo==='comp'&&tab==='cal'?miembros.find(x=>x.id===SEL.comp):null;
+  if(pcs)$('hsub').textContent='📅 Calendario de '+pcs.n+' · '+textoPerfil(pcs);else{const dp=detallePerfil(S.miPerfil);$('hsub').innerHTML=esc(S.miNombreCompleto+' · '+nombreGrupoSub(S.miGrupoSesion,S.miTipoSesion))+(dp?'<br>'+esc(dp):'')}
+  const m=$('main'),y=m.scrollTop,mismo=m.dataset.t===tab;
+  if(tab==='cal')vCal();else if(tab==='comp')vComp();else if(tab==='hist')vHist();else if(tab==='gru')vGru();else vAj();
+  const av=document.getElementById('av14');if(av)av.remove();
+  const hb=avisoDia14();if(hb)m.insertAdjacentHTML('afterbegin',hb);
+  if(mismo&&m.dataset.sc)m.scrollTop=y;m.dataset.t=tab;
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{DO=null;tab=b.dataset.t;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));$('main').scrollTop=0;$('main').dataset.t='';$('main').dataset.sc='';HV=null;render()}));
+
+// --- Calendario propio ---
+function vCal(){
+  let {g,t}=misDatos(),cam=cambios,pc=SEL&&SEL.tipo==='comp'?miembros.find(x=>x.id===SEL.comp):null;
+  if(pc){g=pc.g;t=pc.t;cam=cambiosTodos[pc.id]||{}}
+  let h=bannerSel()+(pc?'<div class="card small">📅 Calendario de <b>'+esc(pc.n)+'</b> · '+esc(textoPerfil(pc))+'</div>':'')+selectorAnio()+LEYENDA+avisoSinDatos(g,t);
+  for(let m=0;m<12;m++)h+=mesHTML(anio,m,g,t,cam,{click:1});
+  const primera=!$('main').dataset.sc;
+  $('main').innerHTML=h;
+  if(primera){$('main').dataset.sc='1';if(anio===new Date().getFullYear()){const mm=$('main').querySelectorAll('.mes')[new Date().getMonth()];if(mm)setTimeout(()=>{$('main').scrollTop=mm.offsetTop-10},30)}}
+}
+function quienesEseDia(y,m,d){
+  const libran=[],trab=[];
+  miembros.forEach(p=>{(esLibreFinal(y,p.g,p.t,m,d,p.id===S.miID?cambios:(cambiosTodos[p.id]||{}))?libran:trab).push(p)});
+  return {libran,trab};
+}
+function abrirDia(y,m,d){
+  const {g,t}=misDatos();const f=esFestivo(y,m,d),c=leerDia(cambios,y,m,d),libre=esLibreFinal(y,g,t,m,d,cambios);
+  let h='<h2>'+DSEM[new Date(y,m,d).getDay()]+' '+d+' de '+MESES[m]+' '+y+'</h2><div style="margin:6px 0">';
+  h+='<span class="pill">'+(libre?'🏠 Libras':'🚌 Trabajas')+'</span>';
+  if(f)h+='<span class="pill" style="background:#fee2e2;color:#991b1b">🎉 '+esc(f.nombre)+'</span>';
+  if(c)h+='<span class="pill">'+esc(c.texto||c.clase)+'</span>';
+  h+='</div>';
+  h+='<button class="btn" data-cam="generado">✨ Generado</button><button class="btn" data-cam="convenio">📋 Convenio</button><button class="btn" data-cam="pendiente">⏳ Pendiente</button><button class="btn" data-cam="l26">🟡 L-26</button>';
+  h+='<button class="btn" data-cam="b-vac">🌴 Vacaciones</button><button class="btn" data-cam="b-solic">🕓 Solicitar libre (pendiente de aprobar)</button><button class="btn" data-cam="b-cambio-libre">🎁 Libre sin compensación</button><button class="btn" data-cam="b-inter">🟡 Trabajado (en día libre)</button>';
+  h+='<button class="btn" data-cam="propio">🔄 Cambio propio</button><button class="btn" data-cam="nota">📝 '+(leerDia(notas,y,m,d)?'Editar nota':'Añadir nota')+'</button>';
+  if(S.modoGrupo&&miembros.length>1)h+='<button class="btn" data-cam="comp">🤝 Cambio con compañero</button>';
+  if(c)h+='<button class="btn red" data-cam="quitar">🗑️ '+(c.linkedUid?'Borrar cambio':'Quitar marca')+'</button>';
+  h+='<button class="btn" style="margin-top:16px" onclick="cerrarModal()">Cerrar</button>';
+  modal(h);
+  $('modalc').onclick=ev=>{const b=ev.target.closest('[data-cam]');if(!b)return;accionDia(y,m,d,b.dataset.cam)};
+}
+
+
+// --- Panel lateral del día (toque corto) y menú (toque largo) ---
+let LPfired=false,LPt=null,LPx=0,LPy=0,PNL=null;
+function asegPanel(){
+  if($('pnl'))return;
+  const ov=document.createElement('div');ov.id='pnov';document.body.appendChild(ov);
+  const pn=document.createElement('div');pn.id='pnl';document.body.appendChild(pn);
+  ov.addEventListener('click',cerrarPanelDia);
+  let x0=null,dx=0;
+  pn.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;dx=0;pn.style.transition='none'},{passive:true});
+  pn.addEventListener('touchmove',e=>{if(x0===null)return;dx=Math.max(0,e.touches[0].clientX-x0);pn.style.transform='translateX('+dx+'px)'},{passive:true});
+  pn.addEventListener('touchend',()=>{if(x0===null)return;pn.style.transition='';pn.style.transform='';if(dx>80)cerrarPanelDia();x0=null});
+  pn.addEventListener('click',e=>{
+    if(e.target.closest('[data-pcerrar]')){cerrarPanelDia();return}
+    if(e.target.closest('[data-pmenu]')){const o=PNL;cerrarPanelDia();if(o)abrirDia(o.y,o.m,o.d)}
+  });
+}
+function abrirPanelDia(y,m,d){
+  asegPanel();PNL={y:y,m:m,d:d};
+  const {g,t}=misDatos(),f=esFestivo(y,m,d),libre=esLibreFinal(y,g,t,m,d,cambios),c=leerDia(cambios,y,m,d),nota=leerDia(notas,y,m,d);
+  let h='<div class="ph"><b>'+DSEM[new Date(y,m,d).getDay()]+' '+d+' de '+MESES[m]+' '+y+'</b><button data-pcerrar="1">✕</button></div><div class="pb">';
+  h+='<div style="margin:2px 0 6px"><span class="pill">'+(libre?'🏠 Libras':'🚌 Trabajas')+'</span>'+(f?'<span class="pill" style="background:#fee2e2;color:#991b1b">🎉 '+esc(f.nombre)+'</span>':'')+(c?'<span class="pill">'+esc(c.texto||c.clase)+'</span>':'')+'</div>';
+  if(nota)h+='<div class="pf">📝 '+esc(nota.texto||'')+'</div>';
+  if(S.modoGrupo&&miembros.length){
+    const q=quienesEseDia(y,m,d),num=p=>/^\d+$/.test(String(p.e||''))?+p.e:1e9,ord=a=>esCT()?a.slice().sort((a,b)=>num(a)-num(b)):esPE()?a.slice().sort((a,b)=>ordenPersonal(a.pe)-ordenPersonal(b.pe)):a;
+    const li=a=>a.length?ord(a).map(p=>'<div class="pf"><b>'+esc(p.n)+'</b><small>'+((esCT()||esPE())?'Emp. '+esc(p.id)+' · ':'')+esc(textoPerfil(p))+'</small></div>').join(''):'<div class="small">Ninguno</div>';
+    h+='<div class="ps" style="color:#ef4444">🏠 LIBRAN ('+q.libran.length+')</div>'+li(q.libran)+'<div class="ps" style="color:#3b82f6">🚌 TRABAJAN ('+q.trab.length+')</div>'+li(q.trab);
+  }
+  h+='</div><button class="btn fill" data-pmenu="1">✏️ Marcar / cambios y más</button><div class="small" style="text-align:center;margin-top:6px">Mantén pulsado un día para abrir estas opciones directamente</div>';
+  $('pnl').innerHTML=h;$('pnov').classList.add('on');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>$('pnl').classList.add('on')));
+}
+function cerrarPanelDia(){PNL=null;const p=$('pnl'),o=$('pnov');if(p)p.classList.remove('on');if(o)o.classList.remove('on')}
+document.addEventListener('pointerdown',e=>{
+  LPfired=false;clearTimeout(LPt);
+  const c=e.target.closest&&e.target.closest('.c[data-d]');
+  if(!c||!S||tab!=='cal'||SEL||MG)return;
+  LPx=e.clientX;LPy=e.clientY;
+  LPt=setTimeout(()=>{LPfired=true;abrirDia(anio,+c.dataset.m,+c.dataset.d)},500);
+});
+['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(LPt)));
+document.addEventListener('pointermove',e=>{if(LPt&&(Math.abs(e.clientX-LPx)>10||Math.abs(e.clientY-LPy)>10))clearTimeout(LPt)});
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.c[data-d]'))e.preventDefault()});
+
+// --- Generados / Convenio / Pendientes / L-26 ---
+let DO=null,MG=null;
+const TIPOHIST={generado:{e:'✨',n:'día generado'},convenio:{e:'📋',n:'día de convenio'},pendiente:{e:'⏳',n:'día pendiente'},l26:{e:'🟡',n:'día L-26'}};
+const HVTIPO={generados:'generado',convenio:'convenio',pendientes:'pendiente',l26:'l26'};
+function tipoDeItem(x){return x.subtipo==='convenio'?'convenio':x.cat==='pendiente'?'pendiente':x.cat==='l26'?'l26':'generado'}
+function irHist(k,origen){DO=origen||null;MG=null;SEL=null;cerrarModal();tab='hist';HV=k;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t==='hist'));$('main').scrollTop=0;render()}
+function volverCal(){tab='cal';HV=null;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t==='cal'));render()}
+function bannerDO(){
+  if(DO)return '<div class="card" style="background:var(--pri);color:#fff"><b>Elige el día de la lista</b><div style="font-size:13px;margin-top:4px">Con él librarás el '+DO.d+'/'+(DO.m+1)+'. Pulsa «Usar» en el que quieras.</div><button class="btn" style="background:#fff;border-color:#fff;margin-top:8px" data-cancelDO="1">Cancelar</button></div>';
+  return '';
+}
+async function l26Dia(y,m,d){
+  const key=claveDia(y,m,d),hr=db.ref('historial2/'+S.miID).push();
+  await hr.set({cat:'l26',subtipo:'manual',ts:Date.now(),fecha:d+'/'+(m+1)+'/'+y,nota:'L-26',usado:false,diaKey:key});
+  await db.ref('cambios/'+S.miID+'/'+key).set({clase:'b-l26',texto:'L-26',histKey:hr.key});cerrarModal();
+}
+function generadoDia(y,m,d){
+  modal('<h2>✨ Generado</h2><div class="small">¿Qué quieres hacer con el '+d+'/'+(m+1)+'?</div><button class="btn" data-g="usar">📅 Usar un día generado</button><button class="btn" data-g="gen">➕ Generar (crear uno nuevo)</button><button class="btn" onclick="cerrarModal()">Cancelar</button>');
+  $('modalc').onclick=ev=>{const b=ev.target.closest('[data-g]');if(!b)return;
+    if(b.dataset.g==='usar')irHist('generados',{d:d,m:m,y:y});
+    else{modal('<h2>✨ Generar — '+d+'/'+(m+1)+'</h2><div class="small">Apunte (opcional, ej: código del servicio)</div><input id="gtxt" maxlength="100" style="width:100%;padding:10px;font-size:16px;margin:6px 0 12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box"><button class="btn fill" id="gok">✅ Generar</button><button class="btn" onclick="cerrarModal()">Cancelar</button>');
+      $('modalc').onclick=e2=>{if(e2.target.id!=='gok')return;crearGenerado(y,m,d,$('gtxt').value.trim())}}}
+}
+async function crearGenerado(y,m,d,txt){
+  try{const key=claveDia(y,m,d),hr=db.ref('historial2/'+S.miID).push();
+    await hr.set({cat:'generado',subtipo:'manual',ts:Date.now(),fecha:d+'/'+(m+1)+'/'+y,nota:txt||'Generado manual',usado:false,diaKey:key});
+    await db.ref('cambios/'+S.miID+'/'+key).set({clase:'b-generado',texto:txt||'Generado',histKey:hr.key});
+    cerrarModal();alert('✅ Se ha creado el día generado del '+d+'/'+(m+1)+'. Podrás usarlo cuando quieras desde Historial.');
+  }catch(e){alert('No se pudo guardar: '+(e.code||e.message||e))}
+}
+async function pendienteDia(y,m,d){
+  const {g,t}=misDatos();
+  if(esLibreFinal(y,g,t,m,d,cambios)){
+    try{const key=claveActual(cambios,y,m,d),ft=d+'/'+(m+1)+'/'+y,hr=db.ref('historial2/'+S.miID).push();
+      await hr.set({cat:'pendiente',subtipo:'generado_trabajo',ts:Date.now(),fecha:ft,nota:'Generado por trabajar el '+ft,usado:false,diaKey:key});
+      await db.ref('cambios/'+S.miID+'/'+key).set({clase:'b-inter',texto:'Trabajado (genera pendiente)',histKey:hr.key});
+      cerrarModal();alert('✅ Pendiente generado. Has trabajado el '+d+'/'+(m+1)+' y se ha añadido un día pendiente para usar cuando quieras.');
+    }catch(e){alert('No se pudo guardar: '+(e.code||e.message||e))}
+  }else irHist('pendientes',{d:d,m:m,y:y});
+}
+function usarItem(k){
+  const x=hist[k];if(!x)return;const tp=tipoDeItem(x);
+  if(DO){
+    if(!confirm('¿Librar el '+DO.d+'/'+(DO.m+1)+' con este día?'))return;
+    const dk=claveDia(DO.y,DO.m,DO.d),o=DO;DO=null;
+    db.ref('cambios/'+S.miID+'/'+dk).set({clase:'b-cambio-libre',texto:'Librado',histKey:k})
+      .then(()=>db.ref('historial2/'+S.miID+'/'+k).update({usado:true,accion:'librar',diaAsignado:dk}))
+      .then(()=>{anio=o.y;volverCal()}).catch(e=>alert('No se pudo guardar: '+(e.code||e.message||e)));
+    return;
+  }
+  const T=TIPOHIST[tp];
+  modal('<h2>'+T.e+' Usar '+T.n+'</h2><div class="small">'+esc(x.nota||'')+'</div>'+((tp==='generado'||tp==='l26')?'<button class="btn" data-u="cobrar">💶 Cobrar<small>Registrar como cobrado</small></button>':'')+'<button class="btn" data-u="librar">📅 Librar un día<small>Elegir día en el calendario</small></button><button class="btn" onclick="cerrarModal()">Cancelar</button>');
+  $('modalc').onclick=ev=>{const b=ev.target.closest('[data-u]');if(!b)return;
+    if(b.dataset.u==='cobrar'){db.ref('historial2/'+S.miID+'/'+k).update({usado:true,accion:'cobrado'}).then(cerrarModal).catch(e=>alert('Error: '+(e.code||e.message||e)))}
+    else{MG={histKey:k,tipo:tp};DO=null;cerrarModal();volverCal()}};
+}
+function confirmarMG(d,m){
+  const T=TIPOHIST[MG.tipo];
+  if(!confirm(T.e+' Usar '+T.n+'\n\n¿Librar el '+d+'/'+(m+1)+'?'))return;
+  const g=MG,dk=claveDia(anio,m,d);MG=null;
+  db.ref('cambios/'+S.miID+'/'+dk).set({clase:'b-cambio-libre',texto:'Librado por '+g.tipo,histKey:g.histKey})
+    .then(()=>db.ref('historial2/'+S.miID+'/'+g.histKey).update({usado:true,accion:'librar',diaAsignado:dk}))
+    .then(()=>{alert('✅ El '+d+'/'+(m+1)+' queda marcado.');render()}).catch(e=>alert('No se pudo guardar: '+(e.code||e.message||e)));
+}
+function addHist(tipo){
+  if(tipo==='generados'){
+    modal('<h2>➕ Añadir</h2><button class="btn" data-a="generado">✨ Generado (cobrable/librable)</button><button class="btn" data-a="convenio">📋 Convenio (solo librable)</button><button class="btn" data-a="l26">🟡 L-26 (cobrable/librable)</button><button class="btn" onclick="cerrarModal()">Cancelar</button>');
+    $('modalc').onclick=ev=>{const b=ev.target.closest('[data-a]');if(b)formHist(b.dataset.a)};
+  }else formHist(HVTIPO[tipo]||tipo);
+}
+function formHist(tp){
+  const st='width:100%;padding:10px;font-size:16px;margin:4px 0 12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box',tit={generado:'✨ Día generado',convenio:'📋 Día de convenio',pendiente:'⏳ Día pendiente',l26:'🟡 L-26'}[tp]||'Añadir';
+  modal('<h2>'+tit+'</h2><div class="small">Fecha (ej: 15/3/2027)</div><input id="hf" style="'+st+'" placeholder="15/3/2027">'+((tp==='generado'||tp==='l26')?'<div class="small">Tipo de día</div><select id="hl" style="'+st+'"><option value="1">⬜ Libre</option><option value="0">⭕ Trabajo</option></select>':'')+'<div class="small">Apunte (opcional)</div><input id="hn" maxlength="100" style="'+st+'"><button class="btn fill" id="hok">✅ Guardar</button><button class="btn" onclick="cerrarModal()">Cancelar</button>');
+  $('modalc').onclick=ev=>{if(ev.target.id==='hok')guardarHist(tp)};
+}
+async function guardarHist(tp){
+  const fecha=($('hf').value||'').trim(),nota=($('hn').value||'').trim(),lib=$('hl')?$('hl').value==='1':true;
+  if(!/^\d{1,2}\/\d{1,2}(\/\d{4})?$/.test(fecha)){alert('Escribe la fecha así: 15/3/2027');return}
+  try{const r=db.ref('historial2/'+S.miID).push();let o;
+    if(tp==='l26')o={cat:'l26',subtipo:'manual',ts:Date.now(),fecha:fecha,nota:nota||'L-26',usado:false,esLibre:lib};
+    else if(tp==='pendiente')o={cat:'pendiente',subtipo:'manual',ts:Date.now(),fecha:fecha,nota:nota||'Día pendiente',usado:false};
+    else{o={cat:'generado',subtipo:tp==='convenio'?'convenio':'manual',ts:Date.now(),fecha:fecha,nota:nota||(tp==='convenio'?'Convenio':'Generado manual'),usado:false};if(tp!=='convenio')o.esLibre=lib}
+    await r.set(o);cerrarModal();
+  }catch(e){alert('No se pudo guardar: '+(e.code||e.message||e))}
+}
+function editarItem(k){
+  const x=hist[k];if(!x)return;const t=prompt('Editar apunte (ej: L15, código, nota):',x.nota||'');if(t===null)return;
+  db.ref('historial2/'+S.miID+'/'+k).update({nota:t.trim()}).catch(e=>alert('No se pudo guardar: '+(e.code||e.message||e)));
+}
+async function quitarItem(k,soloCambio){
+  const x=hist[k];if(!x)return;const up={};
+  if(x.diaAsignado)up['cambios/'+S.miID+'/'+x.diaAsignado]=null;
+  if(soloCambio){up['historial2/'+S.miID+'/'+k+'/usado']=false;up['historial2/'+S.miID+'/'+k+'/accion']=null;up['historial2/'+S.miID+'/'+k+'/diaAsignado']=null}
+  else{
+    if(x.diaKey)up['cambios/'+S.miID+'/'+x.diaKey]=null;
+    up['historial2/'+S.miID+'/'+k]=null;
+    if(x.subtipo==='festivo_auto'||x.subtipo==='festivo'){const a=String(x.fecha).split('/'),dd=parseInt(a[0]),mm=parseInt(a[1]),yy=parseInt(a[2])||anioInicial();if(!isNaN(dd)&&!isNaN(mm))up['festivosDescartados/'+S.miID+'/'+yy+'_'+mm+'_'+dd]=true}
+  }
+  try{await db.ref().update(up);cerrarModal()}catch(e){alert('No se pudo borrar: '+(e.code||e.message||e))}
+}
+function borrarItemH(k){
+  const x=hist[k];if(!x)return;
+  if(x.cat==='l26'){
+    modal('<h2>🟡 L-26</h2><div class="small">¿Qué quieres hacer?</div><button class="btn" data-q="solo">↩️ Borrar solo el cambio<small>La tarjeta queda disponible</small></button><button class="btn red" data-q="todo">🗑️ Borrar día L-26<small>Borra día y tarjeta</small></button><button class="btn" onclick="cerrarModal()">Cancelar</button>');
+    $('modalc').onclick=ev=>{const b=ev.target.closest('[data-q]');if(b)quitarItem(k,b.dataset.q==='solo')};return;
+  }
+  if(!confirm('¿Seguro? Si tiene un día asignado, se deshará el cambio en el calendario.'))return;
+  quitarItem(k,false);
+}
+const MAX_LIBRES_VAC=8;
+function vacModal(y,m,d,sol){
+  window._vacSol=!!sol;
+  const iso=(yy,mm,dd)=>yy+'-'+String(mm+1).padStart(2,'0')+'-'+String(dd).padStart(2,'0'),st='width:100%;padding:10px;font-size:16px;margin:4px 0 12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box';
+  modal('<h2>'+(sol?'🕓 Días que quieres pedir libres':'🌴 Periodo de vacaciones')+'</h2><div class="small">Desde</div><input type="date" id="vi" style="'+st+'" value="'+iso(y,m,d)+'"><div class="small">Hasta (incluido)</div><input type="date" id="vf" style="'+st+'" value="'+iso(y,m,d)+'"><button class="btn fill" id="vok">'+(sol?'✅ Guardar solicitud':'✅ Guardar vacaciones')+'</button><button class="btn" onclick="cerrarModal()">Cancelar</button>');
+  $('modalc').onclick=ev=>{if(ev.target.id==='vok')confirmarVac()};
+}
+async function chequeoExceso(sim,finTxt){
+  const {g,t}=misDatos();let tot=0;
+  Object.entries(sim).forEach(([k,c])=>{if(!c||c.clase!=='b-vac')return;const o=partesKey(k);if(o.y!==anio||esFestivo(o.y,o.m,o.d))return;if(libreBase(anio,g,t,o.m,o.d))tot++});
+  const exceso=Math.max(0,tot-MAX_LIBRES_VAC);
+  const H=(await db.ref('historial2/'+S.miID).once('value')).val()||{};
+  const ya=Object.entries(H).filter(([,h])=>h&&h.subtipo==='exceso_vac'&&h.anio===anio);
+  if(exceso>ya.length){for(let i=0;i<exceso-ya.length;i++)await db.ref('historial2/'+S.miID).push().set({cat:'generado',subtipo:'exceso_vac',anio:anio,ts:Date.now(),fecha:finTxt||'',nota:'Exceso de libres en vacaciones',usado:false})}
+  else if(exceso<ya.length){const nu=ya.filter(([,h])=>!h.usado);for(let i=0;i<Math.min(ya.length-exceso,nu.length);i++)await db.ref('historial2/'+S.miID+'/'+nu[i][0]).remove()}
+}
+async function confirmarVac(){
+  const a=$('vi').value,b=$('vf').value;
+  if(!a||!b){alert('Rellena el día de inicio y el de fin.');return}
+  const pa=a.split('-').map(Number),pb=b.split('-').map(Number),fi=new Date(pa[0],pa[1]-1,pa[2]),ff=new Date(pb[0],pb[1]-1,pb[2]);
+  if(ff<fi){alert('La fecha fin debe ser igual o posterior a la de inicio.');return}
+  if((ff-fi)/864e5>120){alert('El periodo es demasiado largo (máximo 120 días).');return}
+  try{
+    if(window._vacSol){
+      const upS={};let nS=0,sk=0;
+      for(let f=new Date(fi);f<=ff;f.setDate(f.getDate()+1)){
+        const yy=f.getFullYear(),mm=f.getMonth(),dd=f.getDate();
+        if(cambios[claveActual(cambios,yy,mm,dd)]){sk++;continue}
+        upS['cambios/'+S.miID+'/'+claveDia(yy,mm,dd)]={clase:'b-solic',texto:'Solicitado (pendiente de aprobar)'};nS++;
+      }
+      await db.ref().update(upS);cerrarModal();
+      alert('✅ '+nS+' días marcados como solicitados.'+(sk?'\n'+sk+' no se han marcado porque ya tenían otro cambio.':''));return;
+    }
+    const up={},sim=Object.assign({},cambios),H=hist||{};let n=0;
+    for(let f=new Date(fi);f<=ff;f.setDate(f.getDate()+1)){
+      const yy=f.getFullYear(),mm=f.getMonth(),dd=f.getDate(),k=claveDia(yy,mm,dd),ex=cambios[claveActual(cambios,yy,mm,dd)];
+      if(ex&&ex.linkedUid)continue;
+      up['cambios/'+S.miID+'/'+k]={clase:'b-vac',texto:'Vacaciones'};sim[k]={clase:'b-vac'};n++;
+      if(esFestivo(yy,mm,dd)){const ft=dd+'/'+(mm+1)+'/'+yy;
+        if(!Object.values(H).some(h=>h&&h.subtipo==='festivo_auto'&&h.fecha===ft))
+          up['historial2/'+S.miID+'/'+db.ref('historial2/'+S.miID).push().key]={cat:'generado',subtipo:'festivo_auto',ts:Date.now(),fecha:ft,nota:'Festivo trabajado/librado',usado:false}}
+    }
+    await db.ref().update(up);
+    const h0=new Date();h0.setHours(0,0,0,0);
+    if(h0>=ff)await chequeoExceso(sim,pb[2]+'/'+pb[1]+'/'+pb[0]);
+    cerrarModal();alert('✅ '+n+' días marcados como vacaciones.');
+  }catch(e){alert('No se pudo guardar: '+(e.code||e.message||e))}
+}
+async function borrarVacaciones(key){
+  const o=partesKey(key),f0=new Date(o.y,o.m,o.d),keys=[key],isV=(f)=>{const k=claveActual(cambios,f.getFullYear(),f.getMonth(),f.getDate()),c=cambios[k];return c&&c.clase==='b-vac'?k:null};
+  let f=new Date(f0),k;
+  for(;;){f.setDate(f.getDate()-1);k=isV(f);if(!k)break;keys.push(k)}
+  f=new Date(f0);
+  for(;;){f.setDate(f.getDate()+1);k=isV(f);if(!k)break;keys.push(k)}
+  if(!confirm('¿Borrar todo el periodo de vacaciones ('+keys.length+' días)?'))return;
+  try{
+    const up={},fechas=keys.map(k=>{const q=partesKey(k);return q.d+'/'+(q.m+1)+'/'+q.y}),sim=Object.assign({},cambios);
+    keys.forEach(k=>{up['cambios/'+S.miID+'/'+k]=null;delete sim[k]});
+    Object.entries(hist||{}).forEach(([hk,h])=>{if(h&&h.subtipo==='festivo_auto'&&fechas.includes(h.fecha)&&!h.usado)up['historial2/'+S.miID+'/'+hk]=null});
+    await db.ref().update(up);await chequeoExceso(sim);cerrarModal();
+  }catch(e){alert('No se pudo borrar: '+(e.code||e.message||e))}
+}
+async function borrarCambioComp(key,prev,hk){
+  const other=prev.linkedUid,lk=prev.linkedKey;
+  if(!confirm('¿Borrar este cambio con tu compañero? Se quitará de los dos calendarios.'))return;
+  try{
+    const up={},fd=k=>{const o=partesKey(k);return o.d+'/'+(o.m+1)};
+    [S.miID,other].forEach(u=>{up['cambios/'+u+'/'+key]=null;if(lk)up['cambios/'+u+'/'+lk]=null});
+    const fa=fd(key),fb=lk?fd(lk):null;
+    Object.entries(hist||{}).forEach(([k,x])=>{
+      if(x&&x.cat==='comp'&&x.otroUid===other&&(k===hk||(fb&&((x.diaTrabaja===fa&&x.diaLibra===fb)||(x.diaTrabaja===fb&&x.diaLibra===fa))))){
+        up['historial2/'+S.miID+'/'+k]=null;up['historial2/'+other+'/'+k]=null}});
+    await db.ref().update(up);cerrarModal();
+  }catch(e){alert('No se pudo borrar: '+(e.code||e.message||e))}
+}
+async function marcarDia(y,m,d,clase){
+  const key=claveActual(cambios,y,m,d),prev=cambios[key];
+  try{
+    if(clase==='quitar'){
+      if(prev&&prev.linkedUid){await borrarCambioComp(key,prev);return}
+      if(prev&&prev.clase==='b-vac'){await borrarVacaciones(key);return}
+      if(prev&&prev.clase==='b-solic'){
+        const ks=[key],ck=(f)=>{const k2=claveActual(cambios,f.getFullYear(),f.getMonth(),f.getDate()),c2=cambios[k2];return c2&&c2.clase==='b-solic'?k2:null};
+        let f=new Date(y,m,d-1),k2;while((k2=ck(f))){ks.push(k2);f.setDate(f.getDate()-1)}
+        f=new Date(y,m,d+1);while((k2=ck(f))){ks.push(k2);f.setDate(f.getDate()+1)}
+        let todos=false;if(ks.length>1)todos=confirm('Esta solicitud tiene '+ks.length+' días seguidos.\n\nAceptar = quitar toda la solicitud\nCancelar = quitar solo este día');
+        const upQ={};(todos?ks:[key]).forEach(k=>{upQ['cambios/'+S.miID+'/'+k]=null});await db.ref().update(upQ);cerrarModal();return;
+      }
+      if(prev&&prev.histKey&&prev.texto==='Libre sin compensación'){
+        if(hist[prev.histKey]&&hist[prev.histKey].usado){alert('Este día ya se ha usado. Gestiónalo desde la app de Android.');return}
+        await db.ref('historial2/'+S.miID+'/'+prev.histKey).remove();await db.ref('cambios/'+S.miID+'/'+key).remove();cerrarModal();return;
+      }
+      if(prev&&prev.histKey){alert('Esta marca está enlazada con el Historial (cambio, pendiente, L-26…). Para quitarla, hazlo desde la app de Android.');return}
+      await db.ref('cambios/'+S.miID+'/'+key).remove();
+    }else{
+      if(prev&&prev.histKey&&!confirm('Este día está enlazado con el Historial de la app de Android. ¿Seguro que quieres sustituir la marca?'))return;
+      if(clase==='b-inter'){const dm=misDatos();if(esLibreFinal(y,dm.g,dm.t,m,d,cambios)){await pendienteDia(y,m,d);return}}
+      const txt={'b-vac':'Vacaciones','b-cambio-libre':'Libre sin compensación','b-inter':'Trabajado'}[clase];
+      if(clase==='b-cambio-libre'){
+        const hr=db.ref('historial2/'+S.miID).push();
+        await hr.set({cat:'libreGracioso',fecha:d+'/'+(m+1)+'/'+y,ts:Date.now(),nota:'Libre sin compensación',usado:false,diaKey:key});
+        await db.ref('cambios/'+S.miID+'/'+key).set({clase:clase,texto:txt,histKey:hr.key});
+      }else await db.ref('cambios/'+S.miID+'/'+key).set({clase:clase,texto:txt});
+    }
+    cerrarModal();
+  }catch(e){alert('No se pudo guardar: '+(e.code||e.message||e))}
+}
+
+// --- Compañeros ---
+let CTQ='',PEQ='',PEC='',PEP='';
+function pintaPE(){
+  const cont=$('pelista');if(!cont)return;
+  const hoy=new Date(),y=hoy.getFullYear(),m=hoy.getMonth(),d=hoy.getDate();
+  let L=miembros.slice().sort((a,b)=>ordenPersonal(a.pe)-ordenPersonal(b.pe)||String(a.n).localeCompare(String(b.n)));
+  if(PEQ)L=L.filter(p=>String(p.id||'').indexOf(PEQ)>=0);
+  if(PEC)L=L.filter(p=>(cocheraDe(p.pe)||{}).id===PEC);
+  if(PEP)L=L.filter(p=>p.pe===PEP);
+  const chip=(on,att,txt)=>'<button class="chip'+(on?' on':'')+'" '+att+' style="margin:0 6px 6px 0">'+esc(txt)+'</button>';
+  let h='<div class="chips" style="flex-wrap:wrap">'+chip(!PEC,'data-pc=""','Todas')+COCHERAS.map(c=>chip(PEC===c.id,'data-pc="'+c.id+'"',c.nombre)).join('')+'</div>';
+  const ca=COCHERAS.find(c=>c.id===PEC);
+  if(ca)h+='<div class="chips" style="flex-wrap:wrap">'+chip(!PEP,'data-pp=""','Todos')+ca.personales.map(p=>chip(PEP===p,'data-pp="'+esc(p)+'"',p)).join('')+'</div>';
+  h+='<div class="small" style="margin:0 0 8px">'+miembros.length+' personales en la app'+((PEQ||PEC||PEP)?' · '+L.length+' resultado'+(L.length===1?'':'s'):'')+'</div>';
+  if(!L.length)h+='<div class="card small">'+(miembros.length?'Nadie con esos filtros todavía.':'Cargando…')+'</div>';
+  h+=L.map(p=>{const cam=p.id===S.miID?cambios:(cambiosTodos[p.id]||{}),libre=esLibreFinal(y,p.g,p.t,m,d,cam);
+    return '<div class="fila'+(p.id===S.miID?' yo':'')+'" data-p="'+esc(p.id)+'"><div class="ico'+(libre?' libre':'')+'">'+(libre?'🏠':'🚌')+'</div><div class="t"><b>'+esc(p.n)+(p.id===S.miID?' (yo)':'')+'</b><div>Emp. '+esc(p.id)+' · '+esc(textoPersonal(p.pe))+' · '+esc(etiquetaGrupo(p.g,p.t))+' · hoy '+(libre?'libra':'trabaja')+'</div></div><div style="font-size:20px">📅</div></div>'}).join('');
+  cont.innerHTML=h;
+  cont.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.pc!==undefined){PEC=b.dataset.pc;PEP='';pintaPE()}
+    else if(b.dataset.pp!==undefined){PEP=b.dataset.pp;pintaPE()}};
+}
+function pintaCT(){
+  const cont=$('ctlista');if(!cont)return;
+  const hoy=new Date(),y=hoy.getFullYear(),m=hoy.getMonth(),d=hoy.getDate(),num=p=>/^\d+$/.test(String(p.e||''))?+p.e:1e9;
+  let L=miembros.slice().sort((a,b)=>num(a)-num(b)||String(a.n).localeCompare(String(b.n)));
+  if(CTQ)L=L.filter(p=>String(p.id||'').indexOf(CTQ)>=0);
+  let h='<div class="small" style="margin:0 0 8px">'+miembros.length+' correturnos en la app'+(CTQ?' · '+L.length+' resultado'+(L.length===1?'':'s'):'')+'</div>';
+  if(!L.length)h+='<div class="card small">'+(miembros.length?'Nadie con ese número todavía.':'Cargando…')+'</div>';
+  h+=L.map(p=>{const cam=p.id===S.miID?cambios:(cambiosTodos[p.id]||{}),libre=esLibreFinal(y,p.g,p.t,m,d,cam);
+    return '<div class="fila'+(p.id===S.miID?' yo':'')+'" data-p="'+esc(p.id)+'"><div class="ico'+(libre?' libre':'')+'">'+(libre?'🏠':'🚌')+'</div><div class="t"><b>'+esc(p.n)+(p.id===S.miID?' (yo)':'')+'</b><div>Emp. '+esc(p.id)+(p.e?' · Esc. '+esc(p.e):'')+' · '+esc(etiquetaGrupo(p.g,p.t))+' · hoy '+(libre?'libra':'trabaja')+'</div></div><div style="font-size:20px">📅</div></div>'}).join('');
+  cont.innerHTML=h;
+}
+function vComp(){
+  const hoy=new Date(),y=hoy.getFullYear(),m=hoy.getMonth(),d=hoy.getDate();
+  let h='<div class="sec">Hoy es '+DSEM[hoy.getDay()]+', '+d+' de '+MESES[m]+'</div><button class="btn" data-aj="dias" style="margin:0 0 10px">📊 Stats · días trabajados por mes</button>';
+  if(!S.modoGrupo){h+='<div class="card small">Estás en modo individual. Para ver a tus compañeros, cierra sesión y entra o crea un grupo.</div>';$('main').innerHTML=h;return}
+  if(esPE()){
+    const nuevo=!$('peq')||$('main').dataset.t!=='comp';
+    if(nuevo){$('main').innerHTML=h+'<input type="tel" id="peq" placeholder="🔎 Buscar por número de empleado" style="display:block;width:100%;padding:12px;font-size:16px;margin:4px auto 10px;border:2px solid var(--bord);background:var(--inp);color:var(--text);border-radius:14px;box-sizing:border-box" value="'+esc(PEQ)+'"><div id="pelista"></div>';
+      $('peq').addEventListener('input',()=>{PEQ=$('peq').value.replace(/\D/g,'');pintaPE()})}
+    pintaPE();return;
+  }
+  if(esCT()){
+    const nuevo=!$('ctq')||$('main').dataset.t!=='comp';
+    if(nuevo){$('main').innerHTML=h+'<input type="tel" id="ctq" placeholder="🔎 Buscar por número de empleado" style="display:block;width:100%;padding:12px;font-size:16px;margin:4px auto 10px;border:2px solid var(--bord);background:var(--inp);color:var(--text);border-radius:14px;box-sizing:border-box" value="'+esc(CTQ)+'"><div id="ctlista"></div>';
+      $('ctq').addEventListener('input',()=>{CTQ=$('ctq').value.replace(/\D/g,'');pintaCT()})}
+    pintaCT();return;
+  }
+  if(!miembros.length)h+='<div class="card small">Cargando miembros…</div>';
+  miembros.slice().sort((a,b)=>(a.id===S.miID?-1:b.id===S.miID?1:String(a.n).localeCompare(String(b.n)))).forEach(p=>{
+    const cam=p.id===S.miID?cambios:(cambiosTodos[p.id]||{}),libre=esLibreFinal(y,p.g,p.t,m,d,cam);
+    h+='<div class="fila'+(p.id===S.miID?' yo':'')+'" data-p="'+esc(p.id)+'">'+(fotoDe(p.id)?'<img class="avatar" src="'+fotoDe(p.id)+'" style="width:40px;height:40px;border:3px solid '+(libre?'#ef4444':'var(--pri)')+'">':'<div class="ico'+(libre?' libre':'')+'">'+(libre?'🏠':'🚌')+'</div>')+'<div class="t"><b>'+esc(p.n)+(p.id===S.miID?' (yo)':'')+'</b><div>'+esc(textoPerfil(p))+' · '+(libre?'Libra':'Trabaja')+'</div></div><div style="font-size:20px">📅</div></div>';
+  });
+  $('main').innerHTML=h;
+}
+function verCompanero(id){
+  const p=miembros.find(x=>x.id===id);if(!p)return;
+  const cam=id===S.miID?cambios:(cambiosTodos[id]||{});
+  let h='<h2>'+esc(p.n)+'</h2><div class="small">'+esc(textoPerfil(p))+'</div>'+selectorAnio()+LEYENDA+avisoSinDatos(p.g,p.t);
+  if(id!==S.miID)h+='<button class="btn" style="background:#16a34a;margin-top:6px" onclick="compararConmigo('+JSON.stringify(id).replace(/"/g,'&quot;')+')">🤝 Comparar conmigo</button>';
+  // Privacidad: del calendario de otra persona solo se ven sus vacaciones y los cambios hechos contigo
+  for(let m=0;m<12;m++)h+=mesHTML(anio,m,p.g,p.t,cam,{privado:id!==S.miID,miID:S.miID});
+  h+='<button class="btn" onclick="cerrarModal()">Cerrar</button>';
+  modal(h);window._vc=id;
+}
+
+// ===== Comparar mi calendario con un compañero (próximos 3 meses) =====
+// Del compañero solo se usa su turno, sus vacaciones y los cambios hechos contigo (privacidad).
+function estadoCompVisible(id,p,y,m,d){
+  const base=libreBase(y,p.g,p.t,m,d);const c=leerDia(cambiosTodos[id]||{},y,m,d);
+  if(!c)return base;
+  if(c.linkedUid&&String(c.linkedUid)===String(S.miID)){if(c.clase==='b-cambio-libre')return true;if(c.clase==='b-inter')return false;return base}
+  return c.clase==='b-vac'?true:base;
+}
+function compararConmigo(id){
+  const p=miembros.find(x=>x.id===id);if(!p)return;
+  const yo=misDatos(),DS=['dom','lun','mar','mié','jue','vie','sáb'],nom=esc(String(p.n||'').split(' ')[0]||'tu compañero');
+  const r={ambos:[],teCubre:[],leCubres:[]},hoy=new Date();
+  for(let i=0;i<90;i++){const f=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()+i),y=f.getFullYear(),m=f.getMonth(),d=f.getDate();
+    const a=esLibreFinal(y,yo.g,yo.t,m,d,cambios),b=estadoCompVisible(id,p,y,m,d),o={y:y,m:m,d:d,ds:f.getDay()};
+    if(a&&b)r.ambos.push(o);else if(!a&&b)r.teCubre.push(o);else if(a&&!b)r.leCubres.push(o)}
+  function bloque(tit,exp,col,dias){
+    let h='<div class="card" style="border:2px solid '+col+'"><b style="color:'+col+'">'+tit+' ('+dias.length+')</b><div class="small" style="margin:2px 0 6px">'+exp+'</div>';
+    if(!dias.length)h+='<div class="small"><i>Ningún día en los próximos 3 meses.</i></div>';
+    let mes=-1;dias.forEach(x=>{if(x.m!==mes){if(mes!==-1)h+='</div>';mes=x.m;h+='<div style="font-weight:700;font-size:13px;margin-top:6px">'+MESES[x.m]+'</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">'}
+      h+='<span style="border:1px solid '+col+';background:'+col+'22;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600">'+DS[x.ds]+' '+x.d+'</span>'});
+    if(mes!==-1)h+='</div>';
+    return h+'</div>';
+  }
+  let h='<h2>🤝 Tú y '+nom+'</h2><div class="small" style="margin-bottom:10px">Próximos 3 meses</div>';
+  h+=bloque('🟢 Libráis los dos','Días libres en común.','#16a34a',r.ambos);
+  h+=bloque('🙋 '+nom+' te puede cubrir','Tú trabajas y '+nom+' libra: días para pedirle un cambio.','#2563eb',r.teCubre);
+  h+=bloque('↩️ Tú le puedes cubrir','Tú libras y '+nom+' trabaja: días que le puedes ofrecer.','#ea580c',r.leCubres);
+  h+='<div class="small" style="text-align:center;margin:6px 0">De '+nom+' solo se tienen en cuenta su turno, sus vacaciones y los cambios que tenga contigo.</div>';
+  h+='<button class="btn" onclick="verCompanero('+JSON.stringify(id).replace(/"/g,'&quot;')+')">← Volver a su calendario</button><button class="btn" onclick="cerrarModal()">Cerrar</button>';
+  modal(h);
+}
+
+// --- Grupos de libres ---
+function vGru(){
+  if(!grVer.s){grVer.s=sistemaDe(S.miGrupoSesion);grVer.g=S.miGrupoSesion;grVer.t=S.miTipoSesion}
+  const sd=SISTEMAS.find(x=>x.id===grVer.s);
+  let h='<div class="chips" style="margin-bottom:8px">'+SISTEMAS.map(x=>'<button class="chip'+(grVer.s===x.id?' on':'')+'" data-gs="'+x.id+'">'+x.nombre+'</button>').join('')+'</div>';
+  h+='<div class="chips" style="margin-bottom:8px">'+sd.grupos.map(g=>'<button class="chip'+(grVer.g===g?' on':'')+'" data-gg="'+g+'">'+(grVer.s==='C'||grVer.s==='D'?g:g.slice(1))+'</button>').join('')+'</div>';
+  h+='<div class="chips" style="margin-bottom:10px">'+subgruposDe(grVer.g).map(x=>'<button class="chip'+(grVer.t===x?' on':'')+'" data-gt="'+x+'">'+x+'</button>').join('')+'</div>';
+  h+='<div class="card" style="text-align:center"><b>'+esc(nombreGrupoSub(grVer.g,grVer.t))+'</b></div>'+selectorAnio()+LEYENDA+avisoSinDatos(grVer.g,grVer.t);
+  for(let m=0;m<12;m++)h+=mesHTML(anio,m,grVer.g,grVer.t,{});
+  $('main').innerHTML=h;
+}
+
+// --- Ajustes ---
+// ===== FOTOS (se guardan solo en este dispositivo, como en la app) =====
+function fotoDe(id){const f=LS.get('fotosLC')||{};return f[String(id)]||null}
+function avatarHTML(id,nombre,grande){
+  const f=fotoDe(id),t=grande?64:40;
+  if(f)return '<img class="avatar" src="'+f+'" style="width:'+t+'px;height:'+t+'px">';
+  return '<div class="avatar ph" style="width:'+t+'px;height:'+t+'px;font-size:'+(grande?26:16)+'px">'+esc(String(nombre||'?').trim().charAt(0).toUpperCase())+'</div>';
+}
+let FOTO_INP=null;
+function elegirFoto(id,despues){
+  if(!FOTO_INP){FOTO_INP=document.createElement('input');FOTO_INP.type='file';FOTO_INP.accept='image/*';FOTO_INP.style.display='none';document.body.appendChild(FOTO_INP)}
+  const inp=FOTO_INP;
+  inp.onchange=function(){
+    const file=inp.files&&inp.files[0];inp.value='';if(!file)return;
+    const r=new FileReader();
+    r.onload=function(e){
+      const img=new Image();
+      img.onload=function(){
+        const max=160;let w=img.width,h=img.height;
+        if(w>h){if(w>max){h=Math.round(h*max/w);w=max}}else{if(h>max){w=Math.round(w*max/h);h=max}}
+        const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);
+        const f=LS.get('fotosLC')||{};f[String(id)]=cv.toDataURL('image/jpeg',0.6);LS.set('fotosLC',f);
+        if(despues)despues();
+      };
+      img.onerror=function(){alert('No se pudo leer esa imagen')};
+      img.src=e.target.result;
+    };
+    r.readAsDataURL(file);
+  };
+  inp.click();
+}
+function quitarFoto(id,despues){const f=LS.get('fotosLC')||{};delete f[String(id)];LS.set('fotosLC',f);if(despues)despues()}
+
+function vAj(){
+  let h='<div class="card"><div style="display:flex;align-items:center;gap:12px"><div data-aj="foto">'+avatarHTML(S.miID,S.miNombreCompleto,true)+'</div><div><b>'+esc(S.miNombreCompleto)+'</b><div class="small">Nº empleado '+esc(S.miID)+'</div></div></div><button class="btn" data-aj="foto">📷 Cambiar foto</button>'+(fotoDe(S.miID)?'<button class="btn" data-aj="fotoquitar" style="border-color:var(--text2);color:var(--text2)">Quitar foto</button>':'')+'<div style="margin-top:8px">'+esc(textoPerfil(S.miPerfil||{g:S.miGrupoSesion,t:S.miTipoSesion}))+'</div><button class="btn fill" data-aj="perfil">✏️ Editar mi perfil</button><div class="small" style="margin-top:6px">Si te cambian de grupo de libres, cámbialo aquí: el calendario se actualiza desde el 1 de enero.</div></div>';
+  if(esCT())h+='<div class="card"><b>🔁 Correturnos</b><div class="small" style="margin-top:6px">Grupo abierto. Si cambias tu perfil a línea fija, saldrás de la lista y los que van detrás subirán un puesto.</div></div>';
+  else if(esPE())h+='<div class="card"><b>Personales</b><div class="small" style="margin-top:6px">Grupo abierto con todas las cocheras. Si cambias de personal, cámbialo en «Editar mi perfil».</div></div>';
+  else if(S.modoGrupo)h+='<div class="card"><b>👥 Grupo</b><div class="small" style="word-break:break-all">Código: '+esc(S.grupoActual)+'</div><button class="btn fill" data-aj="grupo">✏️ Editar grupo</button><div class="small" style="margin-top:6px">Añade a compañeros que no usan la app o corrige sus datos.</div></div>';
+  h+='<div class="card"><div style="font-weight:800">📅 Aviso del día 14</div><div class="small" style="margin:4px 0 8px">Cada día 14 a las 22:00: último día para pedir cobro de días. Se añade a tu calendario del iPhone y se repite todos los meses.</div><button class="btn fill" data-aj="ics" style="margin-top:0">Añadir aviso al calendario</button></div>';
+  h+='<div class="card"><div style="font-weight:800">💾 Copia de seguridad</div><div class="small" style="margin:4px 0 8px">Guarda tus cambios, historial y notas donde quieras, y restáuralos cuando lo necesites.</div><button class="btn" data-aj="copia" style="margin-top:0">Guardar copia</button><button class="btn" data-aj="restaurar" style="background:#64748b">Restaurar</button></div>';
+  h+='<div class="card"><div style="font-weight:800">📊 Estadísticas</div><div class="small" style="margin:4px 0 8px">Tus días libres y horas trabajadas.</div><button class="btn fill" data-aj="stats" style="margin-top:0">Ver estadísticas</button></div>';
+  h+='<div class="card"><b>📧 Contactar con el creador</b><div class="small" style="margin-top:6px">Fallos, ideas o sugerencias: currocalar888@gmail.com</div><a class="btn" href="mailto:currocalar888@gmail.com?subject=Libres%20Conductores" style="display:block;text-align:center;text-decoration:none">Escribir un correo</a></div>';
+  h+='<div class="card"><button class="btn" data-aj="dark" style="margin-top:0">'+(document.body.classList.contains('dark')?'☀️ Modo claro':'🌙 Modo oscuro')+'</button><button class="btn red" data-aj="salir">🚪 Cerrar sesión</button></div>';
+  h+='<div class="card small" style="text-align:center">Libres Conductores · versión web para iPhone</div>';
+  $('main').innerHTML=h;
+}
+let EF=null,MF=null;
+function partesKey(k){const a=String(k).split('_').map(Number);return a.length===3?{y:a[0],m:a[1],d:a[2]}:{y:2026,m:a[0],d:a[1]}}
+function ordKey(k){const o=partesKey(k);return o.y*10000+o.m*100+o.d}
+function fechaKey(k){const o=partesKey(k);return o.d+'/'+(o.m+1)+'/'+o.y}
+async function editarNotaDia(y,m,d){
+  const key=claveActual(notas,y,m,d),prev=notas[key];
+  const t=prompt('Nota para el '+d+'/'+(m+1)+'/'+y+' (déjala vacía para borrarla):',prev?prev.texto:'');
+  if(t===null)return;cerrarModal();
+  try{
+    if(!t.trim()){if(prev)await db.ref('notas/'+S.miID+'/'+key).remove()}
+    else{await db.ref('notas/'+S.miID+'/'+claveDia(y,m,d)).set({texto:t.trim(),fecha:d+'/'+(m+1),ts:Date.now()});if(key!==claveDia(y,m,d))await db.ref('notas/'+S.miID+'/'+key).remove()}
+  }catch(e){alert('No se pudo guardar: '+(e.code||e.message||e))}
+}
+async function editarNotaKey(k){
+  const n=notas[k];if(!n)return;const t=prompt('Editar nota ('+n.fecha+'):',n.texto);if(t===null)return;
+  try{if(!t.trim())await db.ref('notas/'+S.miID+'/'+k).remove();else await db.ref('notas/'+S.miID+'/'+k).update({texto:t.trim()})}catch(e){alert('No se pudo guardar: '+(e.code||e.message||e))}
+}
+async function borrarHist(x){
+  const i=x.indexOf('|'),tipo=x.slice(0,i),k=x.slice(i+1);
+  if(tipo==='vac'){await borrarVacaciones(k);return}
+  if(tipo==='sol'){if(!confirm('¿Quitar este día de las solicitudes pendientes?'))return;try{await db.ref('cambios/'+S.miID+'/'+k).remove()}catch(e){alert('No se pudo borrar: '+(e.code||e.message||e))}return}
+  if(tipo==='par'){if(!confirm('¿Borrar este cambio?'))return;const up={};k.split('|').forEach(q=>{up['cambios/'+S.miID+'/'+q]=null});try{await db.ref().update(up)}catch(e){alert('No se pudo borrar: '+(e.code||e.message||e))}return}
+  if(!confirm('¿Borrar esto?'))return;
+  try{
+    if(tipo==='comp'){
+      const x=hist[k];if(!x)return;const f=t=>{const a=(t||'').split('/');return a.length>1?claveDia(x.anio||2026,+a[1]-1,+a[0]):null};
+      const k1=f(x.diaTrabaja),k2=f(x.diaLibra),up={};
+      [S.miID,x.otroUid].forEach(u=>{if(!u)return;if(k1)up['cambios/'+u+'/'+k1]=null;if(k2)up['cambios/'+u+'/'+k2]=null;up['historial2/'+u+'/'+k]=null});
+      await db.ref().update(up);
+    }else if(tipo==='vac'||tipo==='prop')await db.ref('cambios/'+S.miID+'/'+k).remove();
+    else if(tipo==='nota')await db.ref('notas/'+S.miID+'/'+k).remove();
+  }catch(e){alert('No se pudo borrar: '+(e.code||e.message||e))}
+}
+const HCATS=[
+ {k:'generados',e:'✨',n:'Generados',s:'Días asignados',c:'#be185d'},
+ {k:'convenio',e:'📋',n:'Convenio',s:'Días convenio',c:'#1d4ed8'},
+ {k:'vacaciones',e:'🌴',n:'Vacaciones',s:'Mis vacaciones',c:'#16a34a'},
+ {k:'pendientes',e:'⏳',n:'Pendientes',s:'Por resolver',c:'#7e22ce'},
+ {k:'cambios',e:'🔄',n:'Cambios',s:'Permutas',c:'#2563eb'},
+ {k:'notas',e:'📝',n:'Notas',s:'Anotaciones',c:'#0e7490'},
+ {k:'graciosos',e:'🎁',n:'Sin comp.',s:'Sin cobrar',c:'#0891b2'},
+ {k:'l26',e:'🟡',n:'L-26',s:'Días L-26',c:'#b45309'},
+ {k:'solicitudes',e:'🕓',n:'Solicitudes',s:'Por aprobar',c:'#ea580c'}];
+function hLista(){
+  const H=Object.entries(hist||{}).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
+  const f=fn=>H.filter(([,x])=>fn(x));
+  return {generados:f(x=>x.cat==='generado'&&x.subtipo!=='convenio'),convenio:f(x=>x.cat==='generado'&&x.subtipo==='convenio'),pendientes:f(x=>x.cat==='pendiente'),graciosos:f(x=>x.cat==='libreGracioso'),l26:f(x=>x.cat==='l26'),comp:f(x=>x.cat==='comp'),
+    vacaciones:Object.entries(cambios).filter(([,c])=>c&&c.clase==='b-vac').sort((a,b)=>ordKey(a[0])-ordKey(b[0])),
+    propios:Object.entries(cambios).filter(([,c])=>c&&!c.linkedUid&&!c.histKey&&/\(x \d+\/\d+\)/.test(c.texto||'')).sort((a,b)=>ordKey(a[0])-ordKey(b[0])),
+    solicitudes:Object.entries(cambios).filter(([,c])=>c&&c.clase==='b-solic').sort((a,b)=>ordKey(a[0])-ordKey(b[0])),
+    notas:Object.entries(notas||{}).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0))};
+}
+function parPropios(arr){
+  const usados=new Set(),out=[];
+  arr.forEach(([k,x])=>{
+    if(usados.has(k))return;usados.add(k);
+    const m=/\(x (\d+)\/(\d+)\)/.exec(x.texto||''),o=partesKey(k);let par=null;
+    if(m){const tk=arr.find(([k2,y2])=>!usados.has(k2)&&(()=>{const q=partesKey(k2);return q.y===o.y&&q.d===+m[1]&&q.m===+m[2]-1})());if(tk){par=tk;usados.add(tk[0])}}
+    out.push(par?[[k,x],par]:[[k,x]]);
+  });
+  return out;
+}
+function itemHist(k,x,col,hv){
+  let d='';
+  if(x.usado)d='<div>✔️ '+(x.accion==='cobrado'?'Cobrado':'Librado')+(x.diaAsignado?' · 📅 '+fechaKey(x.diaAsignado):'')+'</div>';
+  return '<div class="fila" style="border-left:5px solid '+col+(x.usado?';opacity:.6':'')+'"><div class="t"><b>'+esc(x.fecha||'—')+'</b><div>'+esc(x.nota||'')+'</div>'+d+'</div>'+(hv?'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'+((!x.usado&&hv!=='graciosos')?'<button class="chip on" data-us="'+esc(k)+'">Usar</button>':'')+(hv!=='graciosos'?'<button class="chip" data-ed="'+esc(k)+'">✏️</button>':'')+'<button class="chip" data-delh="'+esc(k)+'">🗑️</button></div>':'')+'</div></div>';
+}
+function vHist(){
+  const L=hLista(),sinUsar=a=>a.filter(([,x])=>!x.usado).length;
+  if(!HV){
+    const cnt={generados:sinUsar(L.generados),convenio:sinUsar(L.convenio),vacaciones:L.vacaciones.length,pendientes:sinUsar(L.pendientes),cambios:L.comp.length+parPropios(L.propios).length,notas:L.notas.length,graciosos:L.graciosos.length,l26:sinUsar(L.l26),solicitudes:L.solicitudes.length};
+    let h='<div class="sec">Tu historial</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+(tl=>HCATS.filter(c=>c.k!=='solicitudes').map(tl).join('')+'<button class="tile" style="background:#64748b;margin:0" data-aj="webemt"><div class="circ">🌐</div><div><b>Web EMT</b><small>Portal corporativo</small></div></button>'+HCATS.filter(c=>c.k==='solicitudes').map(tl).join('')+'</div>')(c=>'<button class="tile" style="background:'+c.c+';margin:0" data-hv="'+c.k+'"><div class="circ">'+c.e+'</div><div><b>'+c.n+(cnt[c.k]?' ('+cnt[c.k]+')':'')+'</b><small>'+c.s+'</small></div></button>');
+    h+='<div class="card small" style="margin-top:14px">Toca una tarjeta para ver tus días generados, de convenio, pendientes y L-26. Desde ahí puedes añadirlos, usarlos, editarlos o borrarlos.</div>';
+    $('main').innerHTML=h;return;
+  }
+  const c=HCATS.find(x=>x.k===HV);
+  let h='<button class="btn" style="margin-top:0" data-hv="">← Atrás</button><div class="sec">'+c.e+' '+c.n+'</div>';
+  const vacio=t=>'<div class="card small">'+t+'</div>';
+  if(HV==='generados'||HV==='convenio'||HV==='pendientes'||HV==='l26'||HV==='graciosos'){
+    const arr=L[HV];
+    if(HV!=='graciosos')h+='<button class="btn fill" data-add="'+HV+'">➕ Añadir</button>';
+    h+=bannerDO()+(arr.length?arr.map(([k,x])=>itemHist(k,x,c.c,HV)).join(''):vacio('No hay nada todavía'));
+  }else if(HV==='vacaciones'){
+    h+=L.vacaciones.length?L.vacaciones.map(([k,x])=>'<div class="fila" style="border-left:5px solid '+c.c+'"><div class="t"><b>'+fechaKey(k)+'</b><div>'+esc(x.texto||'Vacaciones')+'</div></div><button class="chip" data-hd="vac|'+esc(k)+'">🗑️</button></div>').join(''):vacio('No hay vacaciones marcadas');
+  }else if(HV==='solicitudes'){
+    h+='<div class="card small">Cuando te aprueben un día, márcalo como vacaciones desde el calendario; si no, quítalo.</div>';
+    h+=L.solicitudes.length?L.solicitudes.map(([k,x])=>'<div class="fila" style="border-left:5px solid '+c.c+'"><div class="t"><b>'+fechaKey(k)+'</b><div>'+esc(x.texto||'Solicitado (pendiente de aprobar)')+'</div></div><button class="chip" data-hd="sol|'+esc(k)+'">🗑️</button></div>').join(''):vacio('No tienes solicitudes pendientes');
+  }else if(HV==='cambios'){
+    h+=L.comp.length+L.propios.length?'':vacio('No hay cambios realizados');
+    const PP=parPropios(L.propios);
+    h+=L.comp.map(([k,x])=>'<div class="fila" style="border-left:5px solid '+c.c+'"><div class="t"><b>🤝 '+esc(x.con||'Compañero')+'</b><div>🚌 Trabajas '+esc(x.diaTrabaja||'—')+' · 🏠 Libras '+esc(x.diaLibra||'—')+'</div>'+(x.nota?'<div>📝 '+esc(x.nota)+'</div>':'')+'</div><button class="chip" data-hd="comp|'+esc(k)+'">🗑️</button></div>').join('');
+    h+=PP.map(pr=>{const a=pr[0],b=pr[1],ks=pr.map(q=>q[0]).join('|'),w=pr.find(q=>q[1].clase==='b-inter'),l=pr.find(q=>q[1].clase!=='b-inter'),f=q=>q?fechaKey(q[0]).replace(/\/\d{4}$/,''):'—';
+      const tit=b?'🔄 '+f(a)+' ↔ '+f(b):'🔄 '+fechaKey(a[0]);
+      const det=b?'🚌 Trabajas '+f(w)+' · 🏠 Libras '+f(l):esc(a[1].texto||'')+' · '+(a[1].clase==='b-inter'?'Trabajas':'Libras');
+      return '<div class="fila" style="border-left:5px solid '+c.c+'"><div class="t"><b>'+tit+'</b><div>'+det+'</div></div><button class="chip" data-hd="par|'+esc(ks)+'">🗑️</button></div>'}).join('');
+  }else if(HV==='notas'){
+    h+=L.notas.length?L.notas.map(([k,x])=>'<div class="fila" style="border-left:5px solid '+c.c+'"><div class="t" data-hn="'+esc(k)+'"><b>'+esc(x.fecha||fechaKey(k))+'</b><div>'+esc(x.texto||'')+'</div></div><button class="chip" data-hd="nota|'+esc(k)+'">🗑️</button></div>').join('')+'<div class="small">Toca una nota para editarla.</div>':vacio('No hay notas guardadas. Añade una tocando un día del calendario.');
+  }
+  $('main').innerHTML=h;
+}
+async function editarGrupo(){
+  let creador=null;try{creador=(await db.ref('grupos/'+S.grupoActual+'/creador').once('value')).val()}catch(e){}
+  const lista=miembros.slice().sort((a,b)=>String(a.n).localeCompare(String(b.n)));
+  let h='<h2>Editar grupo</h2><div class="small">Toca ✏️ para corregir los datos de alguien o ➕ para añadir a una persona nueva.</div><div style="margin-top:10px"></div>';
+  h+=lista.map(p=>'<div class="fila"><div class="t"><b>'+esc(p.n)+(p.id===S.miID?' (yo)':'')+'</b><div>'+esc(textoPerfil(p))+' · Nº '+esc(p.id)+'</div></div><button class="chip" data-me="'+esc(p.id)+'">✏️</button>'+(p.id!==S.miID?'<button class="chip" data-md="'+esc(p.id)+'">🗑️</button>':'')+'</div>').join('');
+  h+='<button class="btn fill" data-mn="1">➕ Añadir persona</button>';
+  if(creador&&String(creador)===String(S.miID))h+='<button class="btn red" data-mx="1" style="margin-top:20px">⚠️ Eliminar el grupo entero</button>';
+  h+='<button class="btn" onclick="cerrarModal()">Cerrar</button>';
+  modal(h);
+  $('modalc').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;
+    if(b.dataset.me!==undefined)formMiembro(b.dataset.me);
+    else if(b.dataset.mn)formMiembro(null);
+    else if(b.dataset.md!==undefined)borrarMiembro(b.dataset.md);
+    else if(b.dataset.mx)eliminarGrupo()};
+}
+function formMiembro(id){
+  const p=id===null?{}:(miembros.find(x=>x.id===id)||{});
+  MF={orig:id,P:{g:p.g||'',t:p.t||'',c:!!p.c,l:p.l||'',tu:p.tu||'',cl:p.cl||'',e:p.e||'',pe:p.pe||''},sis:'C'};
+  modal('<h2>'+(id===null?'Añadir persona':'Editar persona')+'</h2>'+(id===null?'':'<div style="display:flex;align-items:center;gap:12px;margin:8px 0"><span id="me-av">'+avatarHTML(p.id,p.n,true)+'</span><button class="btn" id="me-foto" style="margin:0;width:auto;flex:1">📷 Cambiar foto</button></div>')+'<label>Nombre</label><input type="text" id="me-n" value="'+esc(p.n||'')+'"><label>Número de empleado</label><input type="tel" id="me-id" value="'+esc(p.id||'')+'"><div id="pf3"></div><button class="btn fill" id="me-ok">Guardar</button><button class="btn" id="me-cancel">Cancelar</button>');
+  pintaForm($('pf3'),MF);
+  $('modalc').onclick=null;
+  if(id!==null)$('me-foto').onclick=()=>elegirFoto(p.id,()=>{$('me-av').innerHTML=avatarHTML(p.id,p.n,true)});
+  $('me-ok').onclick=guardarMiembro;$('me-cancel').onclick=editarGrupo;
+}
+async function guardarMiembro(){
+  const n=$('me-n').value.trim(),idn=$('me-id').value.trim().replace(/[.#$\[\]\/]/g,'');
+  if(!n)return alert('El nombre no puede estar vacío');if(!idn)return alert('El número de empleado no puede estar vacío');
+  const err=validaPerfil(MF.P);if(err)return alert(err);
+  const m=perfilAMiembro(MF.P),obj={};
+  miembros.forEach(x=>{if(x&&x.id)obj[x.id]=x});
+  if(MF.orig!==null&&MF.orig!==idn)delete obj[MF.orig];
+  if(MF.orig===null&&obj[idn]&&!confirm('Ya hay alguien con ese número en el grupo. ¿Quieres sustituir sus datos?'))return;
+  obj[idn]=Object.assign({n:n,id:idn},m);
+  try{
+    await db.ref('grupos/'+S.grupoActual+'/miembros').set(obj);
+    miembros=Object.values(obj);
+    if(idn===S.miID){S.miNombreCompleto=n;S.miGrupoSesion=m.g;S.miTipoSesion=m.t;S.miPerfil=m;guardarSesion();grVer={s:null,g:null,t:null}}
+    editarGrupo();render();
+  }catch(e){alert('No se pudo guardar: '+(e.code||e.message||e))}
+}
+async function borrarMiembro(id){
+  if(!confirm('¿Eliminar a esta persona del grupo?'))return;
+  const obj={};miembros.forEach(x=>{if(x&&x.id&&x.id!==id)obj[x.id]=x});
+  try{await db.ref('grupos/'+S.grupoActual+'/miembros').set(obj);miembros=Object.values(obj);editarGrupo()}catch(e){alert('No se pudo borrar: '+(e.code||e.message||e))}
+}
+async function eliminarGrupo(){
+  if(!confirm('⚠️ Esto borrará el grupo para TODOS sus miembros. No se puede deshacer.\n\n¿Seguro que quieres continuar?'))return;
+  if(!confirm('¿Estás completamente seguro? Esta acción es definitiva.'))return;
+  const c=S.grupoActual;
+  try{
+    await db.ref('grupos/'+c).remove();await db.ref('chats/'+c).remove();await db.ref('chatLeidos/'+c).remove();await db.ref('presencia/'+c).remove();
+    LS.set('gruposGuardadosLC',(LS.get('gruposGuardadosLC')||[]).filter(g=>g.codigo!==c));
+    cerrarModal();limpiar();borrarSesionGuardada();S=null;LF={modo:null,P:null,sis:'C'};alert('✅ Grupo eliminado.');pantallaLogin();
+  }catch(e){alert('No se pudo borrar el grupo: '+(e.code||e.message||e))}
+}
+function editarPerfil(){
+  const p=S.miPerfil||{};EF={P:{g:p.g||S.miGrupoSesion,t:p.t||S.miTipoSesion,c:!!p.c,l:p.l||'',tu:p.tu||'',cl:p.cl||'',e:p.e||'',pe:p.pe||''},sis:'C'};
+  modal('<h2>Mi perfil</h2><div id="pf2"></div><button class="btn fill" id="pf-ok">Guardar</button><button class="btn" onclick="cerrarModal()">Cancelar</button>');
+  pintaForm($('pf2'),EF);
+  $('pf-ok').onclick=guardarPerfil;
+}
+async function salirCT(m){
+  const yo=miembros.find(x=>x.id===S.miID),oldE=yo&&/^\d+$/.test(String(yo.e||''))?+yo.e:null,up={};
+  up['grupos/'+CT_COD+'/miembros/'+S.miID]=null;up['presencia/'+CT_COD+'/'+S.miID]=null;
+  if(oldE!==null)miembros.forEach(p=>{if(p.id!==S.miID&&/^\d+$/.test(String(p.e||''))&&+p.e>oldE)up['grupos/'+CT_COD+'/miembros/'+p.id+'/e']=String(+p.e-1)});
+  await db.ref().update(up);
+  const l=(LS.get('gruposGuardadosLC')||[]).filter(a=>!(a.codigo===CT_COD&&a.id===S.miID));LS.set('gruposGuardadosLC',l);
+  S={miID:S.miID,miNombreCompleto:S.miNombreCompleto,modoGrupo:false,grupoActual:null,miGrupoSesion:m.g,miTipoSesion:m.t,miPerfil:m};guardarSesion();
+  cerrarModal();alert('✅ Has salido de Correturnos. Los que iban detrás de ti han subido un puesto. Ahora estás en modo individual.');iniciarApp();
+}
+async function guardarPerfil(){
+  const err=validaPerfil(EF.P);if(err)return alert(err);
+  const m=perfilAMiembro(EF.P);
+  if(esPE()&&!m.pe)return alert('En Personales tienes que elegir tu cochera y tu personal');
+  if(esCT()&&m.c&&!/^\d+$/.test(String(m.e||'')))return alert('Escribe tu escalafón en la empresa (solo el número)');
+  if(esCT()&&!m.c){try{await salirCT(m)}catch(e){alert('No se pudo guardar: '+(e.code||e.message||e))}return}
+  try{
+    if(S.modoGrupo)await db.ref('grupos/'+S.grupoActual+'/miembros/'+S.miID).set(Object.assign({n:S.miNombreCompleto,id:S.miID},m));
+    S.miGrupoSesion=m.g;S.miTipoSesion=m.t;S.miPerfil=m;guardarSesion();
+    if(S.modoGrupo){const l=LS.get('gruposGuardadosLC')||[];const x=l.find(a=>a.codigo===S.grupoActual&&a.id===S.miID);guardarGrupoEnLista({codigo:S.grupoActual,id:S.miID,nombre:x?x.nombre:S.grupoActual,perfil:m})}
+    grVer={s:null,g:null,t:null};cerrarModal();render();
+  }catch(e){alert('No se pudo guardar: '+(e.code||e.message||e))}
+}
+document.addEventListener('click',e=>{
+  if(!S)return;
+  if(e.target.closest('[data-cancelsel]')){SEL=null;render();return}
+  if(e.target.closest('[data-cancelmg]')){MG=null;render();return}
+  if(e.target.closest('[data-canceldo]')){DO=null;render();return}
+  const bu=e.target.closest('[data-us]');if(bu){usarItem(bu.dataset.us);return}
+  const ba=e.target.closest('[data-add]');if(ba){addHist(ba.dataset.add);return}
+  const be=e.target.closest('[data-ed]');if(be){editarItem(be.dataset.ed);return}
+  const bd=e.target.closest('[data-delh]');if(bd){borrarItemH(bd.dataset.delh);return}
+  const hv=e.target.closest('[data-hv]');if(hv){HV=hv.dataset.hv||null;$('main').scrollTop=0;render();return}
+  const hd=e.target.closest('[data-hd]');if(hd){borrarHist(hd.dataset.hd);return}
+  const hn=e.target.closest('[data-hn]');if(hn){editarNotaKey(hn.dataset.hn);return}
+  const sy=e.target.closest('[data-sty]');if(sy&&STY){const n=STY.y+(+sy.dataset.sty);if(ANIOS.includes(n))STY.f(n);return}
+  const a=e.target.closest('[data-anio]');
+  if(a){const n=anio+(+a.dataset.anio);if(n>=Math.min(...ANIOS)&&n<=Math.max(...ANIOS)){anio=n;if(!$('modal').classList.contains('hide'))verCompanero(window._vc);else render()}return}
+  const c=e.target.closest('.c[data-d]');if(c&&tab==='cal'){if(LPfired){LPfired=false;return}if(MG)confirmarMG(+c.dataset.d,+c.dataset.m);else if(SEL)confirmarSel(+c.dataset.d,+c.dataset.m);else abrirPanelDia(anio,+c.dataset.m,+c.dataset.d);return}
+  const p=e.target.closest('.fila[data-p]');if(p){verCompanero(p.dataset.p);return}
+  const gs=e.target.closest('[data-gs]');if(gs){grVer.s=gs.dataset.gs;grVer.g=SISTEMAS.find(x=>x.id===grVer.s).grupos[0];if(!subgruposDe(grVer.g).includes(grVer.t))grVer.t=subgruposDe(grVer.g)[0];render();return}
+  const gg=e.target.closest('[data-gg]');if(gg){grVer.g=gg.dataset.gg;if(!subgruposDe(grVer.g).includes(grVer.t))grVer.t=subgruposDe(grVer.g)[0];render();return}
+  const gt=e.target.closest('[data-gt]');if(gt){grVer.t=gt.dataset.gt;render();return}
+  const aj=e.target.closest('[data-aj]');if(aj){
+    if(aj.dataset.aj==='perfil')editarPerfil();
+    else if(aj.dataset.aj==='foto')elegirFoto(S.miID,vAj);
+    else if(aj.dataset.aj==='fotoquitar')quitarFoto(S.miID,vAj);
+    else if(aj.dataset.aj==='stats')verEstadisticas();
+    else if(aj.dataset.aj==='dias')verDiasTrabajados();
+    else if(aj.dataset.aj==='webemt')window.open('https://miestacion.emtmadrid.es/','_blank','noopener');
+    else if(aj.dataset.aj==='grupo')editarGrupo();
+    else if(aj.dataset.aj==='copia')guardarCopia();
+    else if(aj.dataset.aj==='restaurar')pedirCopia();
+    else if(aj.dataset.aj==='copiano')cerrarModal();
+    else if(aj.dataset.aj==='copiaok')restaurarCopia();
+    else if(aj.dataset.aj==='ics')bajarAvisoICS();
+    else if(aj.dataset.aj==='dark'){document.body.classList.toggle('dark');LS.set('darkLC',document.body.classList.contains('dark')?1:0);vAj()}
+    else if(aj.dataset.aj==='salir'&&confirm('¿Cerrar sesión en este iPhone?')){limpiar();borrarSesionGuardada();S=null;LF={modo:null,P:null,sis:'C'};pantallaLogin()}
+  }
+});
+
+// ===== ESTADÍSTICAS (como en la app: 7,5 horas por día trabajado) =====
+const HORAS_DIA=7.5;
+const fmtH=x=>(Math.round(x*10)/10).toFixed(1).replace('.',',')+' h';
+let STY=null;
+function selSty(y,f){STY={y:y,f:f};return '<div class="anio"><button data-sty="-1">‹</button><b>'+y+'</b><button data-sty="1">›</button></div>'}
+function anioStats(){const Y=new Date().getFullYear();return ANIOS.includes(Y)?Y:anio}
+function verEstadisticas(y){
+  y=y||anioStats();
+  const hoy=new Date(),esAct=y===hoy.getFullYear(),mHoy=hoy.getMonth(),dHoy=hoy.getDate();
+  const g=S.miGrupoSesion,t=S.miTipoSesion,L=getLibres(y,g,t);
+  let h='<h2>📊 Estadísticas</h2><div class="small">'+esc(textoPerfil(S.miPerfil||{g:g,t:t}))+'</div>'+selSty(y,verEstadisticas);
+  if(L===VACIO){modal(h+'<div class="card small">Todavía no hay libres de '+y+' para tu grupo.</div><button class="btn" onclick="cerrarModal()">Cerrar</button>');return}
+  let tl=0,fds=0,fest=0,hAnio=0,hMes=0,hRest=0;const filas=[];
+  for(let m=0;m<12;m++){
+    const n=new Date(y,m+1,0).getDate(),base=new Set([].concat(L.libres[m]||[],L.subgrupo[m]||[],L.lrj[m]||[]));
+    let f=0,fe=0;base.forEach(d=>{const w=new Date(y,m,d).getDay();if(w===0||w===6)f++;if(esFestivo(y,m,d))fe++});
+    tl+=base.size;fds+=f;fest+=fe;
+    let nC=0,nP=0,nPe=0,nG=0;
+    Object.keys(cambios||{}).forEach(k=>{const o=partesKey(k),c=cambios[k];if(o.y!==y||o.m!==m||!c)return;
+      if(c.clase==='b-inter'||c.clase==='b-cambio-libre')nC++;else if(c.clase==='b-propio'||c.clase==='b-cambio')nP++;else if(c.clase==='b-pend')nPe++;else if(c.clase==='b-generado')nG++});
+    if(esAct)for(let d=1;d<=n;d++){
+      if(esLibreFinal(y,g,t,m,d,cambios))continue;
+      if(m<mHoy||(m===mHoy&&d<=dHoy)){hAnio+=HORAS_DIA;if(m===mHoy)hMes+=HORAS_DIA}
+      else if(m===mHoy)hRest+=HORAS_DIA;
+    }
+    const bd=(nC?'<span class="bdg">🤝 '+nC+'</span>':'')+(nP?'<span class="bdg">🔄 '+nP+'</span>':'')+(nPe?'<span class="bdg">⏳ '+nPe+'</span>':'')+(nG?'<span class="bdg">✨ '+nG+'</span>':'');
+    filas.push('<tr><td>'+MESES[m].slice(0,3)+'</td><td>'+base.size+'</td><td style="color:#16a34a">'+f+'</td><td style="color:#dc2626">'+fe+'</td></tr>'+(bd?'<tr><td class="bd" colspan="4">'+bd+'</td></tr>':''));
+  }
+  h+='<div class="st3"><div class="stc" style="background:rgba(124,58,237,.14)"><b style="color:#7c3aed">'+tl+'</b><small>TOTAL LIBRES</small></div><div class="stc" style="background:rgba(22,163,74,.14)"><b style="color:#16a34a">'+fds+'</b><small>FIN DE SEMANA</small></div><div class="stc" style="background:rgba(220,38,38,.14)"><b style="color:#dc2626">'+fest+'</b><small>FESTIVOS</small></div></div>';
+  if(esAct){
+    h+='<div class="sec">⏱️ Horas trabajadas</div><div class="st2"><div class="stc" style="background:rgba(3,105,161,.14)"><b style="color:#0369a1">'+fmtH(hMes)+'</b><small>'+MESES[mHoy].toUpperCase()+' (HASTA HOY)</small></div><div class="stc" style="background:rgba(22,163,74,.14)"><b style="color:#16a34a">'+fmtH(hRest)+'</b><small>QUEDAN EN EL MES</small></div></div><div class="stc" style="background:rgba(124,58,237,.14);margin-bottom:8px"><b style="color:#7c3aed">'+fmtH(hAnio)+'</b><small>TOTAL AÑO HASTA HOY</small></div>';
+  }else h+='<div class="small" style="margin:6px 0">Las horas se calculan solo del año en curso.</div>';
+  h+='<div class="sec">Detalle por mes</div><div class="card" style="padding:4px 0"><table class="tb"><tr><th>Mes</th><th>Libres</th><th>FdS</th><th>Fest.</th></tr>'+filas.join('')+'</table></div><button class="btn" onclick="cerrarModal()">Cerrar</button>';
+  modal(h);
+}
+function verDiasTrabajados(y){
+  y=y||anioStats();
+  const g=S.miGrupoSesion,t=S.miTipoSesion;
+  let h='<h2>📊 Días trabajados por mes</h2>'+selSty(y,verDiasTrabajados);
+  if(getLibres(y,g,t)===VACIO){modal(h+'<div class="card small">Todavía no hay libres de '+y+' para tu grupo.</div><button class="btn" onclick="cerrarModal()">Cerrar</button>');return}
+  let T={l:0,s:0,d:0},filas=[];
+  for(let m=0;m<12;m++){
+    const n=new Date(y,m+1,0).getDate();let l=0,sa=0,dm=0;
+    for(let d=1;d<=n;d++){if(esLibreFinal(y,g,t,m,d,cambios))continue;const w=new Date(y,m,d).getDay();if(w===0)dm++;else if(w===6)sa++;else l++}
+    T.l+=l;T.s+=sa;T.d+=dm;
+    filas.push('<tr><td>'+MESES[m]+'</td><td>'+l+'</td><td>'+sa+'</td><td>'+dm+'</td><td><b>'+(l+sa+dm)+'</b></td></tr>');
+  }
+  h+='<div class="card" style="padding:4px 0"><table class="tb"><colgroup><col style="width:34%"><col style="width:17%"><col style="width:15%"><col style="width:15%"><col style="width:19%"></colgroup><tr><th>Mes</th><th>Laborab.</th><th>Sáb.</th><th>Dom.</th><th>Total</th></tr>'+filas.join('')+'<tr class="tot"><td>Total año</td><td>'+T.l+'</td><td>'+T.s+'</td><td>'+T.d+'</td><td>'+(T.l+T.s+T.d)+'</td></tr></table></div><div class="small">Cuenta tus cambios, vacaciones y días generados.</div><button class="btn" onclick="cerrarModal()">Cerrar</button>';
+  modal(h);
+}
+
+// ===== COPIA DE SEGURIDAD =====
+// Mismo formato que en la app del móvil: se puede guardar en uno y restaurar en el otro.
+async function guardarCopia(){
+  try{
+    const id=String(S.miID);
+    const [c,h,n]=await Promise.all([db.ref('cambios/'+id).once('value'),db.ref('historial2/'+id).once('value'),db.ref('notas/'+id).once('value')]);
+    const txt='LIBRESEMT-COPIA\n'+JSON.stringify({v:1,id:id,fecha:new Date().toISOString(),cambios:c.val()||{},historial:h.val()||{},notas:n.val()||{}});
+    const nombre='Copia de seguridad Libres EMT.txt';
+    if(navigator.share&&(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||navigator.maxTouchPoints>1)){
+      try{
+        const fl=new File([txt],nombre,{type:'text/plain'});
+        if(navigator.canShare&&navigator.canShare({files:[fl]})){await navigator.share({files:[fl],title:nombre});return}
+        await navigator.share({title:nombre,text:txt});return;
+      }catch(e){if(e&&e.name==='AbortError')return}
+    }
+    const u=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));
+    const a=document.createElement('a');a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),2000);
+  }catch(e){alert('No se ha podido guardar la copia. Comprueba la conexión e inténtalo de nuevo.')}
+}
+function pedirCopia(){
+  modal('<h2>Restaurar copia</h2><div class="small">Pega aquí el mensaje completo de tu copia (empieza por LIBRESEMT-COPIA).</div><textarea id="cp-t" style="width:100%;min-height:120px;margin-top:8px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box" placeholder="Pega aquí la copia"></textarea><button class="btn" data-aj="copiaok">Restaurar</button><button class="btn" data-aj="copiano" style="background:#64748b">Cancelar</button>');
+}
+async function restaurarCopia(){
+  try{
+    const bruto=String(($('cp-t')||{}).value||'');
+    if(bruto.length>3000000){alert('El texto es demasiado grande para ser una copia válida.');return}
+    const i=bruto.indexOf('{'),j=bruto.lastIndexOf('}');
+    if(i<0||j<=i){alert('No encuentro una copia en ese texto. Pega el mensaje completo que guardaste.');return}
+    let cp;try{cp=JSON.parse(bruto.slice(i,j+1))}catch(e){alert('El texto está incompleto o cortado. Pega la copia entera.');return}
+    const ok=x=>x==null||(typeof x==='object'&&!Array.isArray(x));
+    if(!cp||cp.v!==1||!cp.id||!ok(cp.cambios)||!ok(cp.historial)||!ok(cp.notas)){alert('Ese texto no es una copia válida de esta app.');return}
+    const id=String(S.miID);
+    if(String(cp.id)!==id){alert('Esta copia es del empleado '+cp.id+' y tú has entrado como '+id+'. No se puede restaurar.');return}
+    const nc=Object.keys(cp.cambios||{}).length,nh=Object.keys(cp.historial||{}).length,nn=Object.keys(cp.notas||{}).length;
+    const cuando=cp.fecha?new Date(cp.fecha).toLocaleDateString('es-ES'):'';
+    if(!confirm('Copia del '+cuando+': '+nc+' cambios, '+nh+' registros de historial y '+nn+' notas.\n\nSustituirá lo que tienes ahora. ¿Continuar?'))return;
+    const up={};
+    up['cambios/'+id]=nc?cp.cambios:null;up['historial2/'+id]=nh?cp.historial:null;up['notas/'+id]=nn?cp.notas:null;
+    await db.ref().update(up);
+    cerrarModal();alert('Copia restaurada correctamente.');
+  }catch(e){alert('No se ha podido restaurar. Inténtalo de nuevo con conexión.')}
+}
+
+// ===== BOTÓN ATRÁS DEL MÓVIL =====
+function volverAtras(){
+  if(!$('modal').classList.contains('hide')){cerrarModal();return true}
+  if(PNL){cerrarPanelDia();return true}
+  if(S){
+    if(SEL){SEL=null;render();return true}
+    if(MG){MG=null;render();return true}
+    if(DO){DO=null;render();return true}
+    if(HV){HV=null;render();return true}
+    if(tab!=='cal'){tab='cal';document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t==='cal'));$('main').dataset.t='';render();return true}
+  }else if(LF.modo){LF.modo=null;pantallaLogin();return true}
+  return false;
+}
+try{history.replaceState({lc:0},'');history.pushState({lc:1},'');
+window.addEventListener('popstate',()=>{if(volverAtras())history.pushState({lc:1},'');else history.back()})}catch(e){}
+
+// ===== ARRANQUE =====
+(function(){const p=LS.get('darkLC');const osc=p===null?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):!!p;if(osc)document.body.classList.add('dark')})();
+function arrancar(){
+  if(S&&S.miID&&!S.miPerfil&&S.miGrupoSesion)S.miPerfil={g:String(S.miGrupoSesion),t:String(S.miTipoSesion||''),c:false};
+  if(S&&S.miID&&S.miGrupoSesion){iniciarApp();return true}
+  S=null;return false;
+}
+S=LS.get('sesionLC');
+if(!arrancar()){
+  pantallaLogin();
+  recuperarSesion().then(r=>{if(r&&!S){S=r;LS.set('sesionLC',S);setCookie('uidLC',S.miID,365);arrancar()}});
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

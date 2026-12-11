@@ -10,6 +10,7 @@ import { anioInicial, equipoBase, mesesArr, getDiasLibres, getDiasEspeciales, es
 import { textoPerfil } from '../components/PerfilConductorForm';
 import { enviarPushA } from '../services/notifications';
 import { useTheme } from '../context/ThemeContext';
+import CompararCompanero from '../components/CompararCompanero';
 
 const { width: SW } = Dimensions.get('window');
 const PANEL_W = SW * 0.75;
@@ -40,6 +41,7 @@ export default function CalendarioCompaneroScreen({ route, navigation }) {
     const [cambiosTodos, setCambiosTodos] = useState({});
     const [miIDVisor, setMiIDVisor] = useState(null); // quién está mirando este calendario
     const [panelDia, setPanelDia] = useState(null); // {d, mIdx}
+    const [verComparar, setVerComparar] = useState(false);
     const panelAnim = useRef(new Animated.Value(SW)).current;
 
     useEffect(() => {
@@ -258,6 +260,11 @@ export default function CalendarioCompaneroScreen({ route, navigation }) {
                 </TouchableOpacity>
                 <Text style={s.titulo}>{persona.n}</Text>
                 <Text style={s.sub}>{textoPerfil(persona)}</Text>
+                {!modoCambio && miIDVisor && String(uid) !== miIDVisor && (
+                    <TouchableOpacity style={s.btnComparar} onPress={() => setVerComparar(true)}>
+                        <Text style={s.btnCompararTexto}>🤝 Comparar conmigo</Text>
+                    </TouchableOpacity>
+                )}
                 {modoCambio && (
                     <View style={s.bannerCambio}>
                         <Text style={s.bannerTexto}>🔄 Pulsa el día que {persona.n.split(' ')[0]} te dará a cambio del {modoCambio.diaA}/{modoCambio.mIdxA + 1}</Text>
@@ -287,6 +294,15 @@ export default function CalendarioCompaneroScreen({ route, navigation }) {
                 <TouchableOpacity style={s.overlay2} onPress={cerrarPanel} activeOpacity={1} />
             )}
             {renderPanel()}
+            <CompararCompanero
+                visible={verComparar}
+                onClose={() => setVerComparar(false)}
+                yo={(equipoActual || []).find(x => String(x.id) === String(miIDVisor))}
+                el={persona}
+                cambiosTodos={cambiosTodos}
+                miID={miIDVisor}
+                theme={theme}
+            />
         </View>
     );
 }
@@ -302,6 +318,8 @@ function getStyles(theme) {
         bannerCambio: { backgroundColor: theme.primario, borderRadius: 10, padding: 8, marginTop: 8 },
         bannerTexto: { color: '#ffffff', fontSize: 12, fontWeight: '700' },
         anioNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 10 },
+        btnComparar: { alignSelf: 'center', backgroundColor: '#16a34a', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 8, marginTop: 10 },
+        btnCompararTexto: { color: '#ffffff', fontWeight: '800', fontSize: 14 },
         anioBtn: { backgroundColor: theme.isDark ? '#1e3a5f' : '#312e81', borderRadius: 8, paddingHorizontal: 16, paddingVertical: 6 },
         anioBtnTexto: { color: theme.headerTexto, fontSize: 16, fontWeight: '900' },
         anioTexto: { color: '#ffffff', fontSize: 18, fontWeight: '900', marginHorizontal: 20 },
