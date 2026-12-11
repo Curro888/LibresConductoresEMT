@@ -82,8 +82,18 @@ export default function JuntarLibres({ visible, onClose, grupo, turno, cambios, 
     const [exportando, setExportando] = useState(false);
     const puentes = useMemo(() => (visible ? buscarPuentes(grupo, turno, cambios) : []), [visible, grupo, turno, cambios]);
 
-    async function exportar() {
+    function exportar() {
         if (exportando) return;
+        Alert.alert('📅 Pasar al calendario',
+            'Se va a abrir el menú de compartir del móvil:\n\n' +
+            '1. Elige «Gestor de archivos» (o «Archivos») y guarda mis-libres.ics, por ejemplo en Descargas.\n' +
+            '2. Abre el gestor de archivos y toca mis-libres.ics.\n' +
+            '3. Elige tu calendario (Calendar) y pulsa «Añadir todos».\n\n' +
+            'Si lo haces más de una vez, se pueden repetir los días en el calendario.',
+            [{ text: 'Cancelar', style: 'cancel' }, { text: 'Continuar', onPress: () => hacerExportar() }]);
+    }
+
+    async function hacerExportar() {
         setExportando(true);
         try { await exportarCalendario(grupo, turno, cambios, nombreApp || 'Mis libres'); }
         catch (e) { Alert.alert('Error', 'No se ha podido exportar: ' + (e && e.message ? e.message : e)); }
@@ -122,7 +132,7 @@ export default function JuntarLibres({ visible, onClose, grupo, turno, cambios, 
                         <Text style={[st.btnExpTexto, { color: theme.texto }]}>{exportando ? 'Preparando…' : '📅 Pasar mis libres al calendario del móvil'}</Text>
                     </TouchableOpacity>
                     <Text style={[st.nota, { color: theme.textoTenue }]}>
-                        Crea un archivo con tus libres y vacaciones (de hoy a final del año que viene) para abrirlo con tu app de calendario.
+                        Crea un archivo con tus libres y vacaciones (de hoy a final del año que viene). Lo guardas, lo abres y eliges tu calendario.
                     </Text>
                     <TouchableOpacity style={st.cerrar} onPress={onClose}>
                         <Text style={st.cerrarTexto}>Cerrar</Text>
