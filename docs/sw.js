@@ -1,4 +1,4 @@
-const CACHE = 'libresconductores-v44';
+const CACHE = 'libresconductores-v45';
 self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './datos.js?v=39', './manifest.json', './icon.png'])).then(() => self.skipWaiting()));
 });
@@ -8,7 +8,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
     const u = e.request.url;
     if (u.includes('firebase') || u.includes('gstatic') || u.includes('googleapis')) return;
-    e.respondWith(fetch(e.request).then(r => {
+    e.respondWith(fetch(e.request.mode === 'navigate' ? e.request.url : e.request, { cache: 'no-cache' }).then(r => {
         if (r && r.status === 200) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); }
         return r;
     }).catch(() => caches.match(e.request)));
