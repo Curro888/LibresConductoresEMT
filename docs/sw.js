@@ -1,4 +1,4 @@
-const CACHE = 'libresconductores-v64';
+const CACHE = 'libresconductores-v65';
 self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './datos.js?v=44', './manifest.json', './icon.png'])).then(() => self.skipWaiting()));
 });
